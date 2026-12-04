@@ -225,7 +225,7 @@
   $('clear-me').addEventListener('click', () => { setMe(null); sheet.hidden = true; });
 
   /* ---------------- baubles (final four and the duel) ---------------- */
-  const BB = ['#d6303f', '#1fa56b', '#3479da', '#8e55d8'];   // same four jewel colours as the TV
+  const BB = ['#c8102e', '#0e9a62', '#1d5fd6', '#8b3fd9'];   // same four jewel colours as the TV
   let arriveNext = false;                                      // true when the lights have just lifted off the tree
   let bbKey = '';
   const bbEls = new Map();
@@ -250,16 +250,19 @@
       const c = BB[i % BB.length];
       const el = document.createElement('div');
       el.className = 'bb';
-      el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
-        <radialGradient id="bg${i}" cx=".36" cy=".3" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".2" stop-color="${c}"/><stop offset=".78" stop-color="${c}" stop-opacity=".62"/><stop offset="1" stop-color="#0b0508"/></radialGradient>
-        <linearGradient id="gd${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c4c0f"/><stop offset=".14" stop-color="#d9ad3e"/><stop offset=".34" stop-color="#ffe9a0"/><stop offset=".55" stop-color="#f2c75a"/><stop offset=".84" stop-color="#c69325"/><stop offset="1" stop-color="#6c4c0f"/></linearGradient>
-        <clipPath id="cl${i}"><circle cx="50" cy="57" r="41"/></clipPath></defs>
-        <circle cx="50" cy="5" r="3.6" fill="none" stroke="#e2b64a" stroke-width="1.5"/>
-        <rect x="41" y="8" width="18" height="11" rx="3.5" fill="url(#gd${i})"/>
-        <circle cx="50" cy="57" r="41" fill="${c}"/><circle cx="50" cy="57" r="41" fill="url(#bg${i})"/>
-        <g clip-path="url(#cl${i})"><rect x="0" y="48" width="100" height="19" fill="url(#gd${i})"/><path d="M0 50.5H100M0 64.5H100" stroke="#5a3c05" stroke-opacity=".55" stroke-width=".7" stroke-dasharray="1 1.4"/></g>
-        <ellipse cx="34" cy="37" rx="12" ry="5.5" fill="#fff" opacity=".55" transform="rotate(-28 34 37)"/>
-        <circle cx="30" cy="77" r="1.2" fill="#ffd56b"/><circle cx="38" cy="83" r="1" fill="#ff7a7a"/><circle cx="71" cy="78" r="1.1" fill="#7fc0ff"/>
+      const lt = `color-mix(in srgb, ${c} 55%, #fff)`, dk = `color-mix(in srgb, ${c} 45%, #000)`, xdk = `color-mix(in srgb, ${c} 18%, #000)`;
+      el.innerHTML = `<i class="cone"></i><svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+        <radialGradient id="bg${i}" cx="42%" cy="40%" r="62%"><stop offset="0" style="stop-color:${lt}"/><stop offset=".32" style="stop-color:${c}"/><stop offset=".72" style="stop-color:${dk}"/><stop offset="1" style="stop-color:${xdk}"/></radialGradient>
+        <radialGradient id="bt${i}" cx="58%" cy="90%" r="44%"><stop offset="0" style="stop-color:${lt}" stop-opacity=".85"/><stop offset="1" style="stop-color:${c}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="bw${i}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="gd${i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5e420c"/><stop offset=".34" stop-color="#f7df98"/><stop offset=".6" stop-color="#b98a26"/><stop offset=".9" stop-color="#e9c775"/><stop offset="1" stop-color="#5e420c"/></linearGradient></defs>
+        <circle cx="50" cy="5.5" r="3" fill="none" stroke="#d9ae4a" stroke-width="1.3"/>
+        <rect x="42" y="8" width="16" height="9" rx="3" fill="url(#gd${i})"/>
+        <circle cx="50" cy="57" r="41" fill="url(#bg${i})"/><circle cx="50" cy="57" r="41" fill="url(#bt${i})"/>
+        <path d="M23 47 C25 33 37 23 50 21.5 C44 26 39 32 37 41 C35 46 29 49 23 47Z" fill="url(#bw${i})" opacity=".9"/>
+        <path d="M79 72 C77 82 69 90 59 93" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <circle cx="50" cy="57" r="40.4" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width=".9"/>
+        <circle cx="66" cy="36" r="1.2" fill="#ffd56b"/><circle cx="29" cy="74" r="1" fill="#ffe6a8"/><circle cx="76" cy="66" r=".9" fill="#9fd0ff"/>
         <circle class="heat" cx="50" cy="57" r="41" fill="#fff"/>
         <g class="crk">${crackPaths(b.name).map((d) => `<path d="${d}"/>`).join('')}</g></svg><span class="nm"></span>`;
       if (arriveNext) { el.classList.add('arrive'); el.style.animationDelay = i * 0.32 + 's'; el.style.setProperty('--dl', i * 0.32 + 's'); }

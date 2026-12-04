@@ -96,5 +96,7 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 
 ## Final four to baubles
 
-- When four lights are left, the camera pulls back and each finalist's light lifts off its branch as a glowing orb, floats to the front and cools into a glass bauble on a short thread from a gold garland (about 3.5s at x1). Phones show the same moment.
-- Baubles are bigger, each in its own colour (red, emerald, blue, violet), with a gold band carrying the name. The glass, mercury mottling and gold caps are all drawn in code, so cracks and shards fit exactly.
+- When four lights are left, a stage spotlight finds each of the four bulbs on the tree in turn.
+- Then each finalist's light lifts off its branch as a glowing orb and cools into a glass bauble. The baubles float in a gentle arc in front of the darkened tree (no strings), bobbing slowly. Phones show the same moment.
+- The spotlight (soft cone, dust motes, a pool of light) visits each bauble, follows every crack as it lands and decides nothing; the bauble it rests on lights up, the others dim.
+- Baubles are drawn in SVG: garnet, emerald, sapphire and amethyst glass with a window reflection and rim light, and the name in gold leaf on the glass.

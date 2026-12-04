@@ -30,8 +30,8 @@
   const G = XMAS.scene.G;
   const CX = G.CX, CY = 540, HANG_Y = 640;
   const NAMES_AT = 70;   // names are shown whenever this many lights or fewer are on the tree
-  const BAUBLE = ['#d6303f', '#1fa56b', '#3479da', '#8e55d8'];   // four clearly different jewel colours (phones use the same)
-  const HANG_TOP = 400;     // where the threads meet the garland
+  const BAUBLE = ['#c8102e', '#0e9a62', '#1d5fd6', '#8b3fd9'];   // garnet, emerald, sapphire, amethyst (phones use the same)
+  let glassId = 0;
   const COLORS = ['#ff4d4d', '#ffae2b', '#3fd27f', '#4da3ff', '#ff73bd', '#ffe14d', '#b48cff'];
 
   let lights = new Map();   // name → light
@@ -428,29 +428,39 @@
   function clearPicked() { order.forEach((L) => { L.picked = false; }); }
 
   /* ---------- Baubles ---------- */
-  /* A beaded gold garland the baubles hang from. It is straight, so a bauble can slide along it. */
-  function makeGarland(xs) {
-    const NS = 'http://www.w3.org/2000/svg';
-    const x0 = Math.min(...xs) - 380, x1 = Math.max(...xs) + 380, y = HANG_TOP;
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'swag');
-    svg.setAttribute('viewBox', '0 0 1920 1080');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.innerHTML = `<defs><linearGradient id="gar-g" gradientUnits="userSpaceOnUse" x1="${x0}" x2="${x1}" y1="0" y2="0"><stop offset="0" stop-color="#e8b84a" stop-opacity="0"/><stop offset=".14" stop-color="#e8b84a"/><stop offset=".86" stop-color="#e8b84a"/><stop offset="1" stop-color="#e8b84a" stop-opacity="0"/></linearGradient></defs>
-      <path d="M${x0} ${y} L${x1} ${y}" stroke="url(#gar-g)" stroke-width="5" stroke-linecap="round"/>
-      <path d="M${x0} ${y} L${x1} ${y}" stroke="url(#gar-g)" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 24" opacity=".9"/>
-      ${xs.map((x) => `<circle cx="${x}" cy="${y}" r="8" fill="#ffe9a0" stroke="#a87818" stroke-width="2"/>`).join('')}`;
-    finalsEl.append(svg);
-    return svg;
+  /* The spotlight: glides to (x, y) and lights whatever is there. */
+  function aim(x, y, dur = 0.5) {
+    gsap.to(beam, { left: x, '--h': y + 'px', duration: reduce.matches ? 0 : S(dur), ease: 'power3.inOut', overwrite: true });
+  }
+  function aimAt(b, dur) { aim(b.x, b.y + 130 * (gsap.getProperty(b.bauble, 'scale') || 1), dur); }
+
+  /* Before they leave the tree, the spotlight finds each of the last lights in turn. */
+  async function sweepTree(names, alive) {
+    const Ls = names.map((n) => lights.get(n));
+    gsap.set(beam, { left: Ls[0].x, '--h': Ls[0].y + 40 + 'px', '--w': '220px' });
+    beam.classList.add('show');
+    wrap.classList.add('spotlit');
+    A().whoosh(0.5);
+    for (const L of Ls) {
+      if (!alive()) return false;
+      aim(L.x, L.y + 40, 0.55);
+      order.forEach((o) => { o.hot = o === L ? 1.8 : Ls.includes(o) ? 0.9 : Math.min(o.hot, 0.6); });
+      A().tick(1);
+      await wait(700);
+    }
+    Ls.forEach((L) => { L.hot = 1.5; });
+    await wait(350);
+    beam.classList.remove('show');
+    wrap.classList.remove('spotlit');
+    return alive();
   }
 
   /* Each finalist's light flares, lifts off its branch as a glowing orb, grows as it floats into place,
-     then cools into a glass bauble while its thread draws down from the garland. */
-  function liftOff(baubles, garland, alive) {
+     then cools into a glass bauble that floats in front of the tree. */
+  function liftOff(baubles, alive) {
     const tl = gsap.timeline();
     lift = tl;
-    baubles.forEach((b) => { gsap.set(b.hang.querySelector('.cap'), { opacity: 0 }); gsap.set(b.glassEl, { opacity: 0 }); gsap.set(b.hang.querySelector('.ribbon'), { scaleY: 0 }); });
-    tl.to(garland, { opacity: 1, duration: S(1.1), ease: 'power1.out' }, 0);
+    baubles.forEach((b) => { gsap.set(b.hang.querySelector('.cap'), { opacity: 0 }); gsap.set(b.glassEl, { opacity: 0 }); });
     A().whoosh(0.6);
     baubles.forEach((b, i) => {
       const L = lights.get(b.name);
@@ -459,14 +469,13 @@
       orb.className = 'orb';
       orb.style.setProperty('--c', L.color);
       finalsEl.append(orb);
-      const gy = HANG_Y - 2;                        // the bauble's centre
+      const gy = b.y + 7;                           // the bauble's centre
       gsap.set(orb, { x: L.x, y: L.y, scale: 0.3, opacity: 0 });
       tl.call(() => { if (!alive()) return; L.hot = 1.6; L.lifted = true; A().whoosh(0.7); }, null, t0);
       tl.to(orb, { opacity: 1, scale: 1.1, duration: S(0.4), ease: 'power2.out' }, t0);
       tl.to(orb, { x: b.x, duration: S(1.5), ease: 'power2.inOut' }, t0 + S(0.35));
       tl.to(orb, { y: gy, duration: S(1.5), ease: 'power3.out' }, t0 + S(0.35));
       tl.to(orb, { scale: 5.2, '--c': b.color, duration: S(1.5), ease: 'power1.inOut' }, t0 + S(0.35));
-      tl.to(b.hang.querySelector('.ribbon'), { scaleY: 1, duration: S(0.6), ease: 'power2.out' }, t0 + S(1.2));
       const at = t0 + S(1.85);
       tl.call(() => { if (alive()) A().tinkle(); }, null, at);
       tl.to(b.glassEl, { opacity: 1, duration: S(0.5), ease: 'power1.out' }, at);
@@ -477,12 +486,12 @@
     if (reduce.matches) tl.progress(1);
   }
 
-  function makeHang(name, color, x) {
+  function makeHang(name, color, x, y = HANG_Y) {
     const hang = document.createElement('div');
     hang.className = 'hang';
     hang.style.left = x + 'px';
-    hang.style.height = (HANG_Y - HANG_TOP) + 'px';
-    hang.innerHTML = '<i class="ribbon"></i><div class="bauble"><i class="cap"></i><div class="glass"><i class="tex"></i><i class="band"></i><i class="gloss"></i><b class="bn"></b><i class="heat"></i></div></div>';
+    hang.style.top = y + 'px';
+    hang.innerHTML = '<i class="ribbon"></i><div class="bauble"><i class="cap"></i><div class="glass">' + glassSVG(color) + '<i class="spot"></i><b class="bn"></b><i class="heat"></i></div></div>';
     hang.style.setProperty('--c', color);
     hang.querySelector('.bn').textContent = name;
     finalsEl.append(hang);
@@ -498,7 +507,28 @@
         while (bn.scrollHeight > size * 2.1 && size > 22) { size -= 2; bn.style.fontSize = size + 'px'; }
       }
     });
-    return { name, hang, x, color, glassEl, bauble: hang.querySelector('.bauble'), glass: XMAS.glass.create(glassEl), gone: false };
+    return { name, hang, x, y, color, glassEl, bauble: hang.querySelector('.bauble'), glass: XMAS.glass.create(glassEl), gone: false };
+  }
+
+  /* Blown glass, drawn in SVG: deep colour with light passing through it, a studio-window reflection,
+     a thin rim of light and tiny reflections of the tree lights. */
+  function glassSVG(c) {
+    const id = 'g' + ++glassId;
+    const lt = `color-mix(in srgb, ${c} 55%, #fff)`, dk = `color-mix(in srgb, ${c} 45%, #000)`, xdk = `color-mix(in srgb, ${c} 18%, #000)`;
+    return `<svg class="gl" viewBox="0 0 250 250" aria-hidden="true"><defs>
+      <radialGradient id="${id}b" cx="42%" cy="36%" r="70%"><stop offset="0" style="stop-color:${lt}"/><stop offset=".32" style="stop-color:${c}"/><stop offset=".72" style="stop-color:${dk}"/><stop offset="1" style="stop-color:${xdk}"/></radialGradient>
+      <radialGradient id="${id}t" cx="58%" cy="88%" r="48%"><stop offset="0" style="stop-color:${lt}" stop-opacity=".9"/><stop offset=".55" style="stop-color:${c}" stop-opacity=".35"/><stop offset="1" style="stop-color:${c}" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}w" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".4" stop-color="#fff" stop-opacity=".05"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>
+      <filter id="${id}s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+      <circle cx="125" cy="125" r="124" fill="url(#${id}b)"/>
+      <circle cx="125" cy="125" r="124" fill="url(#${id}t)"/>
+      <path d="M58 92 C64 58 92 34 124 30 C108 42 96 58 90 80 C86 94 72 100 58 92Z" fill="url(#${id}w)" filter="url(#${id}s)"/>
+      <path d="M72 66 C80 52 94 43 108 40" stroke="#fff" stroke-opacity=".9" stroke-width="3" stroke-linecap="round" fill="none" filter="url(#${id}s)"/>
+      <path d="M196 170 C190 194 170 214 146 222" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" fill="none" filter="url(#${id}s)"/>
+      <circle cx="125" cy="125" r="122.5" fill="none" stroke="url(#${id}r)" stroke-width="2.5"/>
+      <g filter="url(#${id}s)"><circle cx="164" cy="74" r="3.2" fill="#ffd56b"/><circle cx="178" cy="88" r="2.4" fill="#ff8a7a"/><circle cx="70" cy="168" r="2.6" fill="#ffe6a8"/><circle cx="186" cy="150" r="2.2" fill="#9fd0ff"/></g>
+    </svg>`;
   }
 
   function chipsFrom(b, n = 2) {
@@ -599,13 +629,13 @@
 
   /* Final four: a spotlight sweeps slowly over each bauble in random order. It decides nothing. */
   async function sweepFour(list, alive) {
-    beam.style.transition = 'left .55s cubic-bezier(.45,0,.25,1), opacity .4s';
-    beam.classList.add('show');
     const seq = XMAS.random.shuffle(list.slice());
+    gsap.set(beam, { left: seq[0].x, '--h': seq[0].y + 130 + 'px' });
+    beam.classList.add('show');
     A().whoosh(0.5);
     for (const b of seq) {
       if (!alive()) return;
-      beam.style.left = b.x + 'px';
+      aimAt(b, 0.55);
       list.forEach((k) => k.hang.classList.toggle('lit', k === b));
       SP('lit', { name: b.name });
       A().tick(1);
@@ -615,7 +645,6 @@
     SP('lit', { name: null });
     beam.classList.remove('show');
     await wait(400);
-    beam.style.transition = '';
   }
 
   async function powerUp(pool, alive) {
@@ -840,47 +869,62 @@
     } else {
       await camHome(0.6);
     }
+    if (finals.length > 1) {
+      setStatus(finals.length, `${finals.length} lights left`);
+      if (!(await sweepTree(finals, alive))) return false;
+    }
 
     // ACT 4 — the finalists' lights lift off the tree and cool into glass baubles
     const NUM = { 2: 'Two', 3: 'Three', 4: 'Four' };
     setStatus(finals.length, finals.length === 1 ? 'only one light left' : `${NUM[finals.length] || finals.length} lights. One prize.`);
     wrap.classList.add('focus');
     setLook(0.25, 1.4);
-    const gap = 310;
-    const garland = makeGarland(finals.map((_, i) => CX + (i - (finals.length - 1) / 2) * gap));
+    const gap = 320;
     const baubles = finals.map((name, i) => {
-      const x = CX + (i - (finals.length - 1) / 2) * gap;
+      const off = i - (finals.length - 1) / 2;
       const L = lights.get(name);
       L.show = false; L.label.classList.remove('on');
-      return makeHang(name, BAUBLE[i % BAUBLE.length], x);
+      return makeHang(name, BAUBLE[i % BAUBLE.length], CX + off * gap, HANG_Y - 30 + Math.abs(off) * 34);   // a gentle smile-shaped arc
     });
     SP('baubles', { names: finals });
-    liftOff(baubles, garland, alive);
+    gsap.set(beam, { '--w': '330px' });
+    liftOff(baubles, alive);
     await wait(Math.round(3300 + (baubles.length - 1) * 320));
     if (!alive()) return false;
     const hangs = baubles.map((b) => b.hang);
     setStatus(finals.length, finals.length === 1 ? 'only one light left' : 'Who will crack?');
     if (!reduce.matches) {
-      sway = gsap.to(hangs, { rotation: '+=1.6', duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: { each: 0.35, from: 'random' } });
+      sway = gsap.to(baubles.map((b) => b.bauble), { y: '-=9', duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: { each: 0.45, from: 'random' } });
     }
 
     // ACT 5 — cracks land on anyone; one bauble at a time breaks
     let left = baubles.slice();
     let bpm = 96;
-    if (!quick && left.length >= 3) { await sweepFour(left, alive); if (!alive()) return false; }
+    if (left.length >= 3) { await sweepFour(left, alive); if (!alive()) return false; }
     while (left.length > 2) {
       setStatus(left.length, left.length === 4 ? 'Who will crack?' : 'One more will break…');
       A().tension(0.8);
       const hits = 1 + rand(2);
       for (let h = 0; h < hits; h++) {
         const b = pickOne(left);
+        if (!beam.classList.contains('show')) { gsap.set(beam, { left: b.x, '--h': b.y + 130 + 'px' }); beam.classList.add('show'); }
+        aimAt(b, 0.32);
+        left.forEach((k) => k.hang.classList.toggle('lit', k === b));
+        SP('lit', { name: b.name });
+        await wait(260);
         hit(b, alive, Math.random() < 0.25 ? 2 : 1);
-        await wait(520 + rand(330));
+        await wait(420 + rand(300));
         if (!alive()) return false;
       }
       if (!quick && Math.random() < 0.3) { await fakeOut(pickOne(left), alive); if (!alive()) return false; }
       const out = pickOne(left.filter((b) => b.name !== winner));
+      aimAt(out, 0.3);
+      left.forEach((k) => k.hang.classList.toggle('lit', k === out));
+      SP('lit', { name: out.name });
+      await wait(300);
       await burst(out, alive);
+      left.forEach((k) => k.hang.classList.remove('lit'));
+      SP('lit', { name: null });
       if (!alive()) return false;
       left = left.filter((b) => b !== out);
       bpm += 10;
@@ -892,11 +936,14 @@
     // ACT 6 — the final two: a crack duel, then the spotlight
     const target6 = left.find((b) => b.name === winner);
     const other = left.find((b) => b !== target6);
+    beam.classList.remove('show');
+    left.forEach((k) => k.hang.classList.remove('lit'));
+    SP('lit', { name: null });
     if (other) {
       setStatus(2, 'Final two');
       left.forEach((b, i) => {
-        b.x = CX + (i - 0.5) * 540;
-        gsap.to(b.hang, { left: b.x, duration: S(1), ease: 'power3.inOut' });
+        b.x = CX + (i - 0.5) * 540; b.y = HANG_Y - 10;
+        gsap.to(b.hang, { left: b.x, top: b.y, duration: S(1), ease: 'power3.inOut' });
         gsap.to(b.bauble, { scale: 1.3, duration: S(1), ease: 'power3.inOut' });
       });
       A().whoosh(0.8);
@@ -931,14 +978,15 @@
       // spotlight: lands on either one, at random. It decides nothing.
       setStatus(2, 'Final two');
       hb(124);
-      beam.classList.add('show');
       let pos = rand(2);
+      gsap.set(beam, { left: left[pos].x, '--h': left[pos].y + 170 + 'px' });
+      beam.classList.add('show');
       const hops = 9 + rand(6);
       let interval = 150;
       for (let h = 0; h <= hops; h++) {
         if (!alive()) return false;
         const b = left[pos];
-        beam.style.left = b.x + 'px';
+        aimAt(b, Math.min(0.5, interval / 1000 * 0.9));
         left.forEach((k) => k.hang.classList.toggle('lit', k === b));
         SP('lit', { name: b.name });
         A().tick(1 + (h % 2) * 0.12);
@@ -972,7 +1020,7 @@
       if (!alive()) return false;
       await wait(500);
     } else if (target6) {
-      beam.style.left = target6.x + 'px';
+      aimAt(target6, 0.4);
       beam.classList.add('show');
       target6.hang.classList.add('lit');
       await wait(900);

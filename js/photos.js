@@ -72,7 +72,7 @@
 
   const calm = () => {
     const w = document.getElementById('tree-wrap');
-    return w.classList.contains('focus') || w.classList.contains('hush') || w.classList.contains('rollcall') || w.classList.contains('celebrate');
+    return w.classList.contains('focus') || w.classList.contains('hush') || w.classList.contains('rollcall') || w.classList.contains('spotlit') || w.classList.contains('celebrate');
   };
 
   function spawn() {
