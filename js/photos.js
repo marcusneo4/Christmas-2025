@@ -1,4 +1,5 @@
-/* Polaroid photos: drift in and out around the tree during the draw, and form a soft collage behind the results.
+/* Polaroid photos: they fade in and out around the tree, drift down behind everything like slow snow,
+   and form a soft collage behind the results.
    Photos come from photos/photos.js; until you add some, small drawn placeholders are used. */
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -32,6 +33,16 @@
       return { src: c.toDataURL('image/jpeg', 0.82), caption: '' };
     });
   }
+
+  /* Photos move in real time: the draw's speed buttons (x1-x3) must not make them rush. */
+  const live = new Set();
+  function realTime(tl) { tl.pause(); live.add(tl); return tl; }
+  gsap.ticker.add((t, dt) => {
+    live.forEach((tl) => {
+      tl.time(Math.min(tl.duration(), tl.time() + dt / 1000));
+      if (tl.progress() >= 1) live.delete(tl);
+    });
+  });
 
   let pool = null;
   function photos() {
@@ -93,13 +104,13 @@
     tl.fromTo(el, { opacity: 0, y: 26, rotation: rot - 6, scale: 0.94 }, { opacity: 0.92, y: 0, rotation: rot, scale: 1, duration: 1.6, ease: 'power2.out' })
       .to(el, { y: -34, rotation: rot + (Math.random() - 0.5) * 4, duration: hold, ease: 'sine.inOut' }, 0.4)
       .to(el, { opacity: 0, duration: 1.4, ease: 'power1.in' }, '>-1.4');
-    el._tl = tl;
+    el._tl = realTime(tl);
   }
 
   function sweepAway() {
     layer.querySelectorAll('.polaroid').forEach((el) => {
       if (el._leaving) return; el._leaving = true;
-      if (el._tl) el._tl.kill();
+      if (el._tl) { live.delete(el._tl); el._tl.kill(); }
       gsap.to(el, { opacity: 0, duration: 0.9, onComplete: () => { el.remove(); } });
     });
     taken.clear();
@@ -113,6 +124,48 @@
   timer = setInterval(tick, 2400);
   // react at once when the tension phases begin, so a photo never sits behind a bauble
   new MutationObserver(() => { if (calm()) sweepAway(); }).observe(document.getElementById('tree-wrap'), { attributes: true, attributeFilter: ['class'] });
+
+  /* ---- photo rain: pictures drift down behind the tree and the results, at two depths ---- */
+  const rain = document.getElementById('photo-rain');
+  const resultsEl = document.getElementById('results');
+  let falling = 0;
+  function drop(initial) {
+    const far = Math.random() < 0.55;
+    const w = far ? 105 + Math.random() * 35 : 150 + Math.random() * 50;
+    const el = polaroid(nextPhoto(), w);
+    el.classList.add(far ? 'far' : 'mid');
+    // keep most of them off the title column on the left, so the prize stays easy to read
+    const x = (Math.random() < 0.8 ? 560 : 20) + Math.random() * (Math.random() < 0.8 ? 1300 - w : 480);
+    el.style.left = x + 'px'; el.style.top = '0px';
+    el.style.zIndex = far ? 1 : 2;
+    rain.appendChild(el);
+    falling++;
+    const dur = far ? 30 + Math.random() * 8 : 20 + Math.random() * 6;
+    const fromY = -w * 1.3, toY = 1080 + 40;
+    const r0 = (Math.random() - 0.5) * 30;
+    const tl = gsap.timeline({ onComplete: () => { el.remove(); falling--; } });
+    tl.fromTo(el, { y: fromY, rotation: r0, opacity: 0 }, { y: toY, rotation: r0 + (Math.random() - 0.5) * 50, duration: dur, ease: 'none' }, 0)
+      .to(el, { opacity: far ? 0.5 : 0.7, duration: 2.5, ease: 'power1.out' }, 0)
+      .to(el, { x: (Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 50), duration: dur / 3, ease: 'sine.inOut', yoyo: true, repeat: 2 }, 0);
+    realTime(tl);
+    if (initial !== false) tl.progress(initial);       // start the screen already part-filled
+  }
+  function rainTick(first) {
+    const on = (draw.classList.contains('active') || resultsEl.classList.contains('active')) && !reduce.matches;
+    rain.classList.toggle('off', !on);
+    rain.classList.toggle('quiet', on && draw.classList.contains('active') && calm());
+    if (!on) return;
+    const want = 9;
+    if (first === true) { for (let i = 0; i < want; i++) drop(0.05 + (i / want) * 0.85 + Math.random() * 0.05); return; }
+    if (falling < want) drop(false);
+  }
+  let rainStarted = false;
+  setInterval(() => {
+    const on = draw.classList.contains('active') || resultsEl.classList.contains('active');
+    if (on && !rainStarted) { rainStarted = true; rainTick(true); }
+    else rainTick(false);
+  }, 2600);
+  new MutationObserver(() => rain.classList.toggle('quiet', draw.classList.contains('active') && calm())).observe(document.getElementById('tree-wrap'), { attributes: true, attributeFilter: ['class'] });
 
   /* ---- results: a soft collage behind the winners list ---- */
   const rlayer = document.getElementById('results-photos');

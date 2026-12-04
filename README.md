@@ -100,3 +100,8 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 - Then each finalist's light lifts off its branch as a glowing orb and cools into a glass bauble. The baubles float in a gentle arc in front of the darkened tree (no strings), bobbing slowly. Phones show the same moment.
 - The spotlight (soft cone, dust motes, a pool of light) visits each bauble, follows every crack as it lands and decides nothing; the bauble it rests on lights up, the others dim.
 - Baubles are drawn in SVG: garnet, emerald, sapphire and amethyst glass with a window reflection and rim light, and the name in gold leaf on the glass.
+
+## Photos
+
+- Photos fade in and out around the tree, and more drift slowly down behind the tree and the results (they keep their own pace at any speed and dim during the tense moments).
+- Until you add your own, drawn placeholders are used. To add yours: copy the pictures into the `photos` folder and list them in `photos/photos.js`.

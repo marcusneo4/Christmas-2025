@@ -299,6 +299,14 @@ textarea::placeholder { color: var(--dim); }
 .join.online .join-dot { background: #5ee08a; box-shadow: 0 0 10px #5ee08a, 0 0 0 2px rgba(0, 0, 0, .5); }
 
 /* polaroid photos */
+/* photos drifting down behind everything, like big slow snowflakes */
+.photo-rain { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; transition: opacity 1.2s; }
+.photo-rain.quiet { opacity: .3; }
+.photo-rain.off { opacity: 0; }
+.photo-rain .polaroid { padding: 7px 7px 6px; }
+.photo-rain .polaroid figcaption { min-height: 14px; padding-top: 4px; font-size: 11px; }
+.photo-rain .far { filter: blur(2.2px) brightness(.75) saturate(.8); }
+.photo-rain .mid { filter: blur(.7px) brightness(.9); }
 .photo-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
 .photo-layer.under { z-index: 0; }
 .polaroid { position: absolute; margin: 0; padding: 10px 10px 8px; background: #f7f3ea; border-radius: 3px; box-shadow: 0 14px 34px rgba(0, 0, 0, .55), 0 2px 5px rgba(0, 0, 0, .4); opacity: 0; will-change: transform, opacity; }
