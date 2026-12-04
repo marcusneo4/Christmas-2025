@@ -62,8 +62,8 @@
 
   /* ---- draw screen: polaroids float in the open spaces around the tree ---- */
   const SLOTS = [
-    { x: [630, 900], y: [110, 440] }, { x: [1560, 1840], y: [100, 430] },
-    { x: [610, 860], y: [500, 700] }, { x: [1660, 1860], y: [480, 700] }
+    { x: [630, 900], y: [110, 440] }, { x: [1640, 1880], y: [400, 640] },
+    { x: [610, 860], y: [500, 700] }
   ];
   const layer = document.getElementById('photo-layer');
   const draw = document.getElementById('draw');

@@ -79,7 +79,34 @@
     const out = new Set(state.winners.filter(Boolean).concat(state.absent));
     return state.names.filter((n) => !out.has(n));
   }
+  /* Spectators: tell the phones about the round and the winners so far (never a winner before the reveal). */
+  const SP = (t, d) => { try { if (XMAS.spectate) XMAS.spectate.emit(t, d); } catch (e) { /* never break the show */ } };
+  function spectWinners() {
+    const list = [];
+    state.prizes.forEach((p, i) => { if (state.winners[i]) list.push({ rank: p.rank, label: p.label, prize: p.name, who: state.winners[i] }); });
+    list.sort((a, b) => a.rank - b.rank);
+    SP('winners', { list });
+  }
+  function spectRound() {
+    if (state.redrawIndex != null) {
+      const p = state.prizes[state.redrawIndex];
+      SP('round', { rehearsal: !!state.rehearsal, prize: { label: `Redraw · ${p.label}`, name: p.name }, names: pool(), round: { i: state.round + 1, n: state.rounds.length } });
+      return;
+    }
+    const r = round();
+    const ps = roundPrizes(r);
+    const multi = r.count > 1;
+    SP('round', {
+      rehearsal: !!state.rehearsal,
+      prize: multi ? { label: `${ordinal(ps[ps.length - 1].rank)}–${ordinal(ps[0].rank)} prizes`, name: ps.map((p) => p.name).join(' · ') } : { label: isGrand() ? 'The 1st prize' : ps[0].label, name: ps[0].name },
+      names: pool(),
+      round: { i: state.round + 1, n: state.rounds.length },
+      lines: multi ? ps.map((p) => ({ rank: p.label, prize: p.name })) : null
+    });
+  }
+
   function prizeRecent() {
+    spectWinners();
     const items = [];
     state.prizes.forEach((p, i) => { if (state.winners[i]) items.push([`${ordinal(p.rank)} · ${p.name}`, state.winners[i]]); });
     renderRecent(items, 'Already won');
@@ -135,6 +162,7 @@
     }
     $('progress').textContent = `Round ${state.round + 1} of ${state.rounds.length}`;
     XMAS.tree.reset();
+    spectRound();
     XMAS.tree.setStatus(pool().length, 'names on the tree');
     prizeRecent();
     setRedrawVisible(false);
@@ -361,6 +389,8 @@
     renderResults();
     const b = state.rehearsal ? { badge: 'Rehearsal results', tone: 'rehearsal' } : { badge: 'Final results', tone: 'final' };
     XMAS.ui.show('results', { ...b, counter: `${state.prizes.length} winners` });
+    spectWinners();
+    SP('screen', { screen: 'results' });
     XMAS.fx.rain(200);
     XMAS.audio.celebrate(false);
   }
@@ -452,6 +482,7 @@
       showResults();
     },
     leave() {
+      SP('idle', { text: 'The draw is paused. It will carry on shortly.' });
       XMAS.tree.cancel();
       busy = false;
       if (state && state.phase === 'running') { state.phase = 'announce'; save(); }

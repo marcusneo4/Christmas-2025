@@ -84,3 +84,12 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 - Prize photos: in setup, the small photo button on each prize row adds an optional picture that shows on that prize's winner card.
 - The tree has no ornaments (only the cracking baubles in the finale), a faceted star, wrapped presents, and snow on the branches, ground and in the air.
 - Lights are re-spread only for the first two cuts; after that they stay put. Cuts are quicker, and each round opens with a title card and (final four) a spotlight sweep.
+
+## Phone spectator mode
+
+- The TV shows a "Watch on your phone" card (QR code and room code **888**). Guests scan it, or open `watch.html` on the site and type 888.
+- Phones only watch, they cannot control the draw. They see the live count, prize, tree, names, cracking baubles, the reveal and the results.
+- Find my name pins your own light and buzzes (Android) when it goes out. 🎉😱🙏 reactions float up on the TV. The results card can be screenshotted.
+- Rehearsals are broadcast too (with a REHEARSAL badge) so you can test beforehand. Everything needs internet on the TV and the phones.
+- Live updates go through a free Supabase Realtime channel (project `christmas-draw-relay`, settings in `js/config.js`). The code is not secret, which is fine for family use.
+- Late joiners get the current state straight away; nothing is sent before it happens on the TV, so there are no spoilers.

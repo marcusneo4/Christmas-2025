@@ -16,6 +16,7 @@
   const lg = lc.getContext('2d');
   const labelsEl = $('labels');
   const finalsEl = $('finals');
+  const SP = (t, d) => { try { if (XMAS.spectate) XMAS.spectate.emit(t, d); } catch (e) { /* spectators must never break the show */ } };
   const beam = $('beam');
   const tcard = $('title-card');
   const star = $('star');
@@ -357,6 +358,7 @@
     if (num === null) n.hidden = true;
     else { n.hidden = false; n.textContent = num; }
     $('status-text').textContent = text;
+    SP('status', { num, text });
   }
 
   function camTo(x, y, scale, dur, ease = 'power3.inOut') {
@@ -473,6 +475,7 @@
     if (b.gone || b.glass.level >= 5) return 0;
     const t = b.glass.add(n, { speed: 220 + b.glass.level * 40 });
     const lv = b.glass.level;
+    SP('hit', { name: b.name, level: lv });
     A().crack(0.35 + lv * 0.13);
     if (lv >= 3) A().creak(0.3 + lv * 0.1);
     jolt(b, 3 + lv * 1.5);
@@ -517,6 +520,7 @@
     await wait(420);
     if (!alive()) return;
     shatterNow(b, 1);
+    SP('burst', { name: b.name });
     A().shatter();
     flashOnce(0.35);
     shake(9, 0.45);
@@ -550,10 +554,12 @@
       if (!alive()) return;
       beam.style.left = b.x + 'px';
       list.forEach((k) => k.hang.classList.toggle('lit', k === b));
+      SP('lit', { name: b.name });
       A().tick(1);
       await wait(950);
     }
     list.forEach((k) => k.hang.classList.remove('lit'));
+    SP('lit', { name: null });
     beam.classList.remove('show');
     await wait(400);
     beam.style.transition = '';
@@ -605,6 +611,7 @@
       if (!alive()) return null;
 
       setStatus(len, 'Lights out…');
+      SP('cut', { keep: keepers, dur: Math.round((((wave === 0 ? 2800 : 2000) * speed)) / timeScale) });
       const dur = (wave === 0 ? 2800 : 2000) * speed;       // virtual ms the lights go out over
       A().lightsOut(dur / 1000 / timeScale, Math.min(16, losers.length));
       let remaining = len;
@@ -722,6 +729,7 @@
       requestAnimationFrame(() => fitText(nameEl, 1100, 150, 60));
     }
     plate.classList.add('show');
+    SP('win', lines ? { label, lines } : { label, name, prize });
   }
 
   function celebrate(grand) {
@@ -742,6 +750,7 @@
   async function run(o) {
     const { pool, winners, mode = 'full' } = o;
     reset();
+    SP('pool', { names: pool });
     const my = token;
     const alive = () => my === token;
     const batch = mode === 'batch';
@@ -791,6 +800,7 @@
       L.show = false; L.label.classList.remove('on');
       return makeHang(name, L.color, x);
     });
+    SP('baubles', { names: finals });
     A().whoosh(1);
     const hangs = baubles.map((b) => b.hang);
     gsap.fromTo(hangs, { y: -900, rotation: () => (Math.random() - 0.5) * 24 },
@@ -809,21 +819,21 @@
     while (left.length > 2) {
       setStatus(left.length, left.length === 4 ? 'Who will crack?' : 'One more will break…');
       A().tension(0.8);
-      const hits = (quick ? 1 : 2) + rand(3);
+      const hits = 1 + rand(2);
       for (let h = 0; h < hits; h++) {
         const b = pickOne(left);
         hit(b, alive, Math.random() < 0.25 ? 2 : 1);
-        await wait(700 + rand(500));
+        await wait(520 + rand(330));
         if (!alive()) return false;
       }
-      if (!quick && Math.random() < 0.5) { await fakeOut(pickOne(left), alive); if (!alive()) return false; }
+      if (!quick && Math.random() < 0.3) { await fakeOut(pickOne(left), alive); if (!alive()) return false; }
       const out = pickOne(left.filter((b) => b.name !== winner));
       await burst(out, alive);
       if (!alive()) return false;
       left = left.filter((b) => b !== out);
       bpm += 10;
       hb(bpm);
-      await wait(1400);
+      await wait(900);
     }
     if (!alive()) return false;
 
@@ -838,7 +848,7 @@
         gsap.to(b.bauble, { scale: 1.3, duration: S(1), ease: 'power3.inOut' });
       });
       A().whoosh(0.8);
-      await wait(1300);
+      await wait(1000);
       if (!alive()) return false;
       hb(110);
       A().tension(1);
@@ -853,7 +863,7 @@
       else { goals.set(target6, 5); goals.set(other, 5); }
       // the scripts are symmetric, so swap the roles half the time for visual variety
       setStatus(2, 'Hold your breath…');
-      let pause = quick ? 650 : 950;
+      let pause = quick ? 600 : 720;
       let guard = 0;
       while (guard++ < 14) {
         const need = left.filter((b) => b.glass.level < goals.get(b));
@@ -862,7 +872,7 @@
         hit(b, alive);
         await wait(pause);
         if (!alive()) return false;
-        pause = Math.max(480, pause * 0.9);
+        pause = Math.max(400, pause * 0.9);
       }
       if (!quick) { await fakeOut(pickOne(left), alive); if (!alive()) return false; }
 
@@ -878,6 +888,7 @@
         const b = left[pos];
         beam.style.left = b.x + 'px';
         left.forEach((k) => k.hang.classList.toggle('lit', k === b));
+        SP('lit', { name: b.name });
         A().tick(1 + (h % 2) * 0.12);
         if (h === hops) break;
         await wait(interval * (h === hops - 1 && Math.random() < 0.45 ? 2.6 : 1));
@@ -893,13 +904,13 @@
       setStatus(2, '');
       await wait(900);
       if (!alive()) return false;
-      const creaks = quick ? 1 : 2 + rand(2);
+      const creaks = quick ? 1 : 1 + rand(2);
       for (let c = 0; c < creaks; c++) {
         const b = pickOne(left);
         A().creak(0.7);
         jolt(b, 2);
         if (b.glass.level >= 4) chipsFrom(b, 1);
-        await wait(700 + rand(500));
+        await wait(550 + rand(350));
         if (!alive()) return false;
       }
 
@@ -959,7 +970,7 @@
     if (!alive()) return false;
 
     // BOOM — both explode together
-    left.forEach((b) => shatterNow(b, 1.7));
+    left.forEach((b) => { shatterNow(b, 1.7); SP('burst', { name: b.name }); });
     A().bigBurst();
     flashOnce(0.95);
     shake(16, 0.7);
@@ -971,6 +982,7 @@
     A().silence(0.06);
     XMAS.fx.clear();
     blackout.classList.add('on');
+    SP('dark');
     gsap.set(blackout, { opacity: 1 });
     look.alpha = 0;
     order.forEach((L) => { L.tb = 0; L.b = 0; L.hot = 0; });
@@ -990,6 +1002,7 @@
     const k = wr.width / G.W;
     const ex = (wr.left - st.left) / k + L.x;
     const ey = (wr.top - st.top) / k + L.y + 18;
+    SP('ember');
     ember.style.left = ex + 'px';
     ember.style.top = ey + 'px';
     for (const peak of [0.28, 0.55]) {
