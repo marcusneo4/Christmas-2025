@@ -17,7 +17,7 @@
   let me = null;
   try { me = localStorage.getItem('xmas.me') || null; } catch (e) { /* private mode */ }
 
-  const vibrate = (p) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not supported */ } };
+  const vibrate = (p) => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(p); } catch (e) { /* not supported */ } };
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -33,6 +33,7 @@
     onMessage(ev, p) {
       if (ev === 'snap') { onSnap(p); }
       else if (ev === 'e') { onEvent(p); }
+      else if (ev === 'rx') { muteUntil = Date.now() + 5000; }
     }
   });
   function hello() { helloTries++; relay.send('hello', { t: Date.now() }); }
@@ -225,11 +226,12 @@
   $('clear-me').addEventListener('click', () => { setMe(null); sheet.hidden = true; });
 
   /* ---------------- reactions ---------------- */
+  let muteUntil = 0;
   document.querySelectorAll('.react button').forEach((b) => b.addEventListener('click', () => {
     if (b.classList.contains('cool')) return;
-    relay.send('r', { e: b.dataset.e });
+    if (Date.now() > muteUntil) relay.send('r', { e: b.dataset.e });   // TV asks phones to hold off when reactions pile up
     vibrate(12);
-    b.classList.add('cool'); setTimeout(() => b.classList.remove('cool'), 450);
+    b.classList.add('cool'); setTimeout(() => b.classList.remove('cool'), 1500);
   }));
 
   /* ---------------- baubles (final four and the duel) ---------------- */
@@ -369,7 +371,7 @@
       const n = dots.length;
       dots.forEach((dt, i) => { dt.born = now + 400 + (i / n) * 2800 + Math.random() * 120; });
     }
-    if (type === 'hit') { shake(d.name); vibrate(18); }
+    if (type === 'hit') { shake(d.name); if (d.name === me) vibrate(18); }
     if (type === 'burst') { buildBaubles(false); syncBaubles(); shards(d.name); if (d.name === me) vibrate([60, 40, 160]); }
     if (type === 'baubles') { bbKey = ''; }
     renderAll(false);

@@ -27,7 +27,11 @@
   /* ---- emoji reactions from phones ---- */
   const EMOJI = ['🎉', '😱', '🙏'];
   let stamps = [];
+  let rxCount = 0, rxAt = 0;
   function react(p) {
+    const t = performance.now();
+    if (t - rxAt > 1000) { rxAt = t; rxCount = 0; }
+    if (++rxCount === 10 && relay) relay.send('rx', {});   // too many: tell phones to pause sending for a few seconds
     if (!layer || !p || !EMOJI.includes(p.e)) return;
     if (S.mode === 'dark' || S.mode === 'ember' || wrap.classList.contains('hush') || document.getElementById('blackout').classList.contains('on')) return;
     const now = performance.now();

@@ -59,7 +59,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .mine.flash { animation: mine-flash 1.2s ease; }
 @keyframes mine-flash { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { box-shadow: 0 0 0 6px rgba(255, 213, 107, .5); } }
 
-.stage { position: relative; flex: 1; min-height: 280px; max-height: 56dvh; display: grid; place-items: center; margin: 6px -4px 0; }
+.stage { position: relative; flex: 1; min-height: clamp(150px, 30dvh, 280px); max-height: 56dvh; display: grid; place-items: center; margin: 6px -4px 0; }
 #tree { width: 100%; height: 100%; max-width: 420px; }
 .baubles { position: absolute; inset: 0; display: none; align-content: center; justify-content: center; gap: 14px; padding: 4px; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; margin: 0 auto; }
 .chips { list-style: none; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; padding-bottom: 6px; }
@@ -154,4 +154,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* short phones: keep the tree, names and buttons all on screen */
+#app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+@media (max-height: 640px) {
+  .stage { min-height: 150px; max-height: 34dvh; }
+  .count b { font-size: 56px; }
+  .prize h1 { font-size: clamp(34px, 11vw, 46px); }
 }
