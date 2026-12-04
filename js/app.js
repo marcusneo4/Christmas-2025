@@ -263,6 +263,10 @@
   $('full-minus').addEventListener('click', () => { show.fullTop--; renderShow(); validate(); });
   $('full-plus').addEventListener('click', () => { show.fullTop++; renderShow(); validate(); });
   ['quick', 'batch3', 'batch5'].forEach((m) => $('rest-' + m).addEventListener('click', () => { show.rest = m; renderShow(); validate(); }));
+  function renderMotion() { const r = XMAS.motion.reduce; $('motion-full').setAttribute('aria-checked', String(!r)); $('motion-reduced').setAttribute('aria-checked', String(r)); }
+  $('motion-full').addEventListener('click', () => { XMAS.store.setReduceMotion(false); renderMotion(); });
+  $('motion-reduced').addEventListener('click', () => { XMAS.store.setReduceMotion(true); renderMotion(); });
+  renderMotion();
 
   /* ---- Setup: actions ---- */
   function usablePrizes() { return prizes.map((p) => p.trim()).filter(Boolean); }

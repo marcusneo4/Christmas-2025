@@ -25,7 +25,7 @@
   const flash = $('flash');
   const blackout = $('blackout');
   const ember = $('ember');
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = XMAS.reduceMQ;
 
   const G = XMAS.scene.G;
   const CX = G.CX, CY = 540, HANG_Y = 640;
@@ -412,7 +412,8 @@
     plate.className = 'winner-plate';
     closeup.className = 'closeup';
     star.classList.remove('lit');
-    gsap.killTweensOf(tcard); gsap.set(tcard, { opacity: 0 });
+    gsap.killTweensOf(tcard); gsap.to(tcard, { opacity: 0, duration: 0.3 });
+    gsap.set(document.getElementById('confetti'), { opacity: 1 });
     order.forEach((L) => {
       gsap.killTweensOf(L);
       setPos(L, L.s0);
@@ -443,13 +444,13 @@
     A().whoosh(0.5);
     for (const L of Ls) {
       if (!alive()) return false;
-      aim(L.x, L.y + 40, 0.55);
+      aim(L.x, L.y + 40, 0.42);
       order.forEach((o) => { o.hot = o === L ? 1.8 : Ls.includes(o) ? 0.9 : Math.min(o.hot, 0.6); });
       A().tick(1);
-      await wait(700);
+      await wait(PACE.bulbSweep);
     }
     Ls.forEach((L) => { L.hot = 1.5; });
-    await wait(350);
+    await wait(200);
     beam.classList.remove('show');
     wrap.classList.remove('spotlit');
     return alive();
@@ -464,7 +465,7 @@
     A().whoosh(0.6);
     baubles.forEach((b, i) => {
       const L = lights.get(b.name);
-      const t0 = S(0.15 + i * 0.32);
+      const t0 = S(0.1 + i * PACE.liftStagger);
       const orb = document.createElement('i');
       orb.className = 'orb';
       orb.style.setProperty('--c', L.color);
@@ -473,10 +474,11 @@
       gsap.set(orb, { x: L.x, y: L.y, scale: 0.3, opacity: 0 });
       tl.call(() => { if (!alive()) return; L.hot = 1.6; L.lifted = true; A().whoosh(0.7); }, null, t0);
       tl.to(orb, { opacity: 1, scale: 1.1, duration: S(0.4), ease: 'power2.out' }, t0);
-      tl.to(orb, { x: b.x, duration: S(1.5), ease: 'power2.inOut' }, t0 + S(0.35));
-      tl.to(orb, { y: gy, duration: S(1.5), ease: 'power3.out' }, t0 + S(0.35));
-      tl.to(orb, { scale: 5.2, '--c': b.color, duration: S(1.5), ease: 'power1.inOut' }, t0 + S(0.35));
-      const at = t0 + S(1.85);
+      const F = S(PACE.liftFly);
+      tl.to(orb, { x: b.x, duration: F, ease: 'power2.inOut' }, t0 + S(0.3));
+      tl.to(orb, { y: gy, duration: F, ease: 'power3.out' }, t0 + S(0.3));
+      tl.to(orb, { scale: 5.2, '--c': b.color, duration: F, ease: 'power1.inOut' }, t0 + S(0.3));
+      const at = t0 + S(0.3) + F * 0.92;
       tl.call(() => { if (alive()) A().tinkle(); }, null, at);
       tl.to(b.glassEl, { opacity: 1, duration: S(0.5), ease: 'power1.out' }, at);
       tl.to(b.hang.querySelector('.cap'), { opacity: 1, duration: S(0.4) }, at);
@@ -619,12 +621,34 @@
     pe.textContent = name;
     tcard.querySelector('.tc-rank').textContent = rank;
     fitText(pe, 1000, 118, 46);
-    A().whoosh(0.6);
-    gsap.fromTo(tcard, { opacity: 0, scale: 0.9, filter: 'blur(12px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: reduce.matches ? 0 : S(1.1), ease: 'power2.out' });
-    await wait(2700);
+    gsap.fromTo(tcard, { opacity: 0, scale: 0.9, filter: 'blur(12px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: reduce.matches ? 0 : 0.9, ease: 'power2.out' });
+    await waitRaw(o.hold || 2000);
     if (!alive()) return;
-    gsap.to(tcard, { opacity: 0, scale: 1.04, filter: 'blur(8px)', duration: reduce.matches ? 0 : S(0.8), ease: 'power1.in' });
-    await wait(600);
+    gsap.to(tcard, { opacity: 0, scale: 1.04, filter: 'blur(8px)', duration: reduce.matches ? 0 : 0.7, ease: 'power1.in' });
+    await waitRaw(500);
+  }
+
+  /* Between rounds: the winner card, shards and confetti fade away and the tree settles into the dark. */
+  async function outro() {
+    const conf = document.getElementById('confetti');
+    plate.classList.add('leaving');
+    gsap.to(finalsEl, { opacity: 0, duration: 0.6, ease: 'power1.in' });
+    gsap.to(conf, { opacity: 0, duration: 0.6 });
+    closeup.className = 'closeup';
+    beam.classList.remove('show');
+    wrap.classList.add('intro');
+    await waitRaw(650);
+    XMAS.fx.clear();
+    gsap.set([finalsEl, conf], { opacity: 1 });
+  }
+
+  /* The prize announcement: the title card on a dimmed tree. Space during it simply starts the round. */
+  async function intro(o) {
+    const my = token;
+    wrap.classList.add('intro');
+    A().whoosh(0.6);
+    await titleCard(o, () => my === token);
+    if (my === token) wrap.classList.remove('intro');
   }
 
   /* Final four: a spotlight sweeps slowly over each bauble in random order. It decides nothing. */
@@ -661,12 +685,27 @@
       });
     });
     A().lightsOn((S(span) + 0.3) / timeScale);
-    await wait((span + 1) * 1000);
+    await wait((span + 0.6) * 1000);
   }
 
   /* Waves of lights going out until `target` remain. Those in `keep` are never put out. */
   /* The field shrinks in small, suspenseful steps: 150 → 100 → 64 → 40 → 24 → 12 → 6 → 4. */
   const STEPS = [100, 64, 40, 24, 12, 6, 4];
+  /* PACING — every timed beat of a round, in ms at x1 for a full show (quick rounds run at 0.62, the 1st prize at 1.12).
+     Cuts start brisk and slow down as the field gets small, so the tension builds instead of plodding. */
+  const PACE = {
+    // per cut, keyed by how many lights will be left: [warning flicker, lights going out, beat after]
+    cut: { 100: [450, 1700, 450], 64: [380, 1400, 450], 40: [400, 1500, 550], 24: [480, 1800, 650], 12: [600, 2200, 800], 6: [750, 2600, 900], 4: [900, 3000, 1000] },
+    closeup: { travel: 750, hold: 1050 },        // spotlight close-up on each of the last four bulbs (full shows)
+    bulbSweep: 520,                              // spotlight hop between bulbs (quick shows, no camera move)
+    liftStagger: 0.24, liftFly: 1.3,             // seconds: lights lifting off the tree into baubles
+    hitAim: 240, hitGap: [380, 280],             // the spotlight lands, then the crack; then a pause of base + random
+    afterBurst: 700,
+    duelMove: 900,
+    spotHops: [6, 3], spotStart: 170, spotGrow: 1.22,
+    hush: 700,
+    dark: 3000,                                  // 1st prize: black and silent before the ember
+  };
   function nextCount(len, target) {
     for (const st of STEPS) if (st < len && st >= target) return st;
     return target;
@@ -678,7 +717,7 @@
     let wave = 0;
     hb(bpm);
     A().tension(0.05);
-    await wait(600);
+    await wait(350);
     while (survivors.length > target) {
       if (!alive()) return null;
       const len = survivors.length;
@@ -686,15 +725,17 @@
       const losers = pick(survivors.filter((n) => !keep.includes(n)), len - next);
       const keepers = survivors.filter((n) => !losers.includes(n));
 
-      setStatus(len, wave === 0 ? 'The lights are flickering…' : 'Here it comes again…');
-      dipUntil = performance.now() + (600 * speed) / timeScale;
-      A().buzz(0.7);
-      await wait(600);
+      const [warn, outMs, beat] = PACE.cut[next] || [500, 2000, 700];
+      setStatus(len, wave === 0 ? 'The lights are flickering…' : next <= 6 ? 'Careful now…' : 'Here it comes again…');
+      dipUntil = performance.now() + (warn * speed) / timeScale;
+      A().buzz(Math.max(0.4, warn / 1000 + 0.1));
+      if (next <= 12) A().boom();
+      await wait(warn * speed);
       if (!alive()) return null;
 
       setStatus(len, 'Lights out…');
-      SP('cut', { keep: keepers, dur: Math.round((((wave === 0 ? 2800 : 2000) * speed)) / timeScale) });
-      const dur = (wave === 0 ? 2800 : 2000) * speed;       // virtual ms the lights go out over
+      const dur = outMs * speed;                             // virtual ms the lights go out over
+      SP('cut', { keep: keepers, dur: Math.round(dur / timeScale) });
       A().lightsOut(dur / 1000 / timeScale, Math.min(16, losers.length));
       let remaining = len;
       losers.forEach((name) => {
@@ -720,10 +761,10 @@
           A().buzz(0.3);
         }, dur * (0.1 + Math.random() * 0.7));
       });
-      await sleep(dur + 650 * speed);
+      await sleep(dur + 350 * speed);
       if (!alive()) return null;
       survivors = keepers;
-      setStatus(survivors.length, survivors.length > target ? 'still glowing' : 'lights left');
+      setStatus(survivors.length, survivors.length > target ? 'still glowing' : `${survivors.length} lights left`);
       gsap.fromTo('#status-num', { scale: 1.45, transformOrigin: '0 70%' }, { scale: 1, duration: 0.7, ease: 'back.out(2.2)' });
       const hot = survivors.length <= 12 ? 1 : survivors.length <= 30 ? 0.5 : 0;
       survivors.forEach((n) => { gsap.to(lights.get(n), { hot, duration: 0.6 }); });
@@ -736,27 +777,33 @@
       bpm += 10;
       hb(bpm);
       A().tension(Math.min(0.7, 0.2 + wave * 0.15));
-      await wait(1000);
+      await wait(survivors.length > target ? beat * speed : 450);
     }
     return survivors;
   }
 
-  async function rollCall(names, alive, { caption = () => 'Still glowing', zoom = 2.6, hold = 1000 } = {}) {
+  async function rollCall(names, alive, { caption = () => 'Still glowing', zoom = 2.6 } = {}) {
     wrap.classList.add('rollcall');
+    // the camera centres each bulb, so the spotlight can stay put in the middle of the screen
+    gsap.set(beam, { left: CX, '--h': CY - 10 * zoom + 46 + 'px', '--w': '520px' });
     for (let i = 0; i < names.length; i++) {
       if (!alive()) return false;
       const L = lights.get(names[i]);
-      order.forEach((o) => { o.hot = o === L ? 1.4 : Math.min(o.hot, 1); });
-      await camTo(L.x, L.y + 10, zoom, 0.9);
+      beam.classList.remove('show');
+      closeup.className = 'closeup';
+      order.forEach((o) => { o.hot = o === L ? 1.5 : Math.min(o.hot, 0.8); });
+      await camTo(L.x, L.y + 10, zoom, PACE.closeup.travel / 1000);
       if (!alive()) return false;
+      beam.classList.add('show');
+      A().clunk();
       closeup.querySelector('span').textContent = caption(i);
       closeup.querySelector('b').textContent = names[i];
       fitText(closeup.querySelector('b'), 1100, 120, 60);
       closeup.className = 'closeup show';
-      A().boom();
-      await wait(hold);
-      closeup.className = 'closeup';
+      await wait(PACE.closeup.hold);
     }
+    beam.classList.remove('show');
+    closeup.className = 'closeup';
     wrap.classList.remove('rollcall');
     return true;
   }
@@ -844,7 +891,6 @@
     wrap.classList.add('running');
 
     // ACT 0 — title card
-    if (!quick) { await titleCard(o, alive); if (!alive()) return false; }
 
     // ACT 1 — power up along the garland
     await powerUp(pool, alive);
@@ -862,21 +908,16 @@
     // ACT 3 — roll call: the camera visits each remaining light
     const finals = XMAS.random.shuffle(survivors);
     if (!quick && finals.length > 1) {
-      setStatus(finals.length, `${finals.length} lights left`);
       if (!(await rollCall(finals, alive))) return false;
-      await camHome(1.1);
-      if (!alive()) return false;
     } else {
-      await camHome(0.6);
-    }
-    if (finals.length > 1) {
-      setStatus(finals.length, `${finals.length} lights left`);
-      if (!(await sweepTree(finals, alive))) return false;
+      await camHome(0.5);
+      if (finals.length > 1 && !(await sweepTree(finals, alive))) return false;
     }
 
     // ACT 4 — the finalists' lights lift off the tree and cool into glass baubles
     const NUM = { 2: 'Two', 3: 'Three', 4: 'Four' };
     setStatus(finals.length, finals.length === 1 ? 'only one light left' : `${NUM[finals.length] || finals.length} lights. One prize.`);
+    camHome(quick ? 0.5 : 1.1);                    // the camera eases out while the lights lift off
     wrap.classList.add('focus');
     setLook(0.25, 1.4);
     const gap = 320;
@@ -889,10 +930,9 @@
     SP('baubles', { names: finals });
     gsap.set(beam, { '--w': '330px' });
     liftOff(baubles, alive);
-    await wait(Math.round(3300 + (baubles.length - 1) * 320));
+    await wait(Math.round((PACE.liftFly + 0.95 + (baubles.length - 1) * PACE.liftStagger) * 1000));
     if (!alive()) return false;
     const hangs = baubles.map((b) => b.hang);
-    setStatus(finals.length, finals.length === 1 ? 'only one light left' : 'Who will crack?');
     if (!reduce.matches) {
       sway = gsap.to(baubles.map((b) => b.bauble), { y: '-=9', duration: 2.2, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: { each: 0.45, from: 'random' } });
     }
@@ -900,7 +940,6 @@
     // ACT 5 — cracks land on anyone; one bauble at a time breaks
     let left = baubles.slice();
     let bpm = 96;
-    if (left.length >= 3) { await sweepFour(left, alive); if (!alive()) return false; }
     while (left.length > 2) {
       setStatus(left.length, left.length === 4 ? 'Who will crack?' : 'One more will break…');
       A().tension(0.8);
@@ -911,9 +950,9 @@
         aimAt(b, 0.32);
         left.forEach((k) => k.hang.classList.toggle('lit', k === b));
         SP('lit', { name: b.name });
-        await wait(260);
+        await wait(PACE.hitAim);
         hit(b, alive, Math.random() < 0.25 ? 2 : 1);
-        await wait(420 + rand(300));
+        await wait(PACE.hitGap[0] + rand(PACE.hitGap[1]));
         if (!alive()) return false;
       }
       if (!quick && Math.random() < 0.3) { await fakeOut(pickOne(left), alive); if (!alive()) return false; }
@@ -929,7 +968,7 @@
       left = left.filter((b) => b !== out);
       bpm += 10;
       hb(bpm);
-      await wait(900);
+      await wait(PACE.afterBurst);
     }
     if (!alive()) return false;
 
@@ -943,11 +982,11 @@
       setStatus(2, 'Final two');
       left.forEach((b, i) => {
         b.x = CX + (i - 0.5) * 540; b.y = HANG_Y - 10;
-        gsap.to(b.hang, { left: b.x, top: b.y, duration: S(1), ease: 'power3.inOut' });
-        gsap.to(b.bauble, { scale: 1.3, duration: S(1), ease: 'power3.inOut' });
+        gsap.to(b.hang, { left: b.x, top: b.y, duration: S(PACE.duelMove / 1000), ease: 'power3.inOut' });
+        gsap.to(b.bauble, { scale: 1.3, duration: S(PACE.duelMove / 1000), ease: 'power3.inOut' });
       });
       A().whoosh(0.8);
-      await wait(1000);
+      await wait(PACE.duelMove);
       if (!alive()) return false;
       hb(110);
       A().tension(1);
@@ -976,13 +1015,13 @@
       if (!quick) { await fakeOut(pickOne(left), alive); if (!alive()) return false; }
 
       // spotlight: lands on either one, at random. It decides nothing.
-      setStatus(2, 'Final two');
+      setStatus(2, 'Where will the light stop?');
       hb(124);
       let pos = rand(2);
       gsap.set(beam, { left: left[pos].x, '--h': left[pos].y + 170 + 'px' });
       beam.classList.add('show');
-      const hops = 9 + rand(6);
-      let interval = 150;
+      const hops = PACE.spotHops[0] + rand(PACE.spotHops[1]);
+      let interval = PACE.spotStart;
       for (let h = 0; h <= hops; h++) {
         if (!alive()) return false;
         const b = left[pos];
@@ -992,7 +1031,7 @@
         A().tick(1 + (h % 2) * 0.12);
         if (h === hops) break;
         await wait(interval * (h === hops - 1 && Math.random() < 0.45 ? 2.6 : 1));
-        interval *= 1.19;
+        interval *= PACE.spotGrow;
         pos = 1 - pos;
       }
 
@@ -1002,7 +1041,7 @@
       wrap.classList.add('hush');
       if (sway) { sway.kill(); sway = null; }
       setStatus(2, '');
-      await wait(900);
+      await wait(PACE.hush);
       if (!alive()) return false;
       const creaks = quick ? 1 : 1 + rand(2);
       for (let c = 0; c < creaks; c++) {
@@ -1092,7 +1131,7 @@
     wrap.style.setProperty('--dark', 1);
     finalsEl.innerHTML = '';
     setStatus(null, '');
-    await sleep(5000, 4200);
+    await sleep(PACE.dark, PACE.dark * 0.85);
     if (!alive()) return false;
 
     // an ember breathes on the tree where the winner's light hangs
@@ -1105,13 +1144,13 @@
     SP('ember');
     ember.style.left = ex + 'px';
     ember.style.top = ey + 'px';
-    for (const peak of [0.28, 0.55]) {
+    for (const peak of [0.4]) {
       await tween(ember, { opacity: peak, duration: 1.3 * ec(), ease: 'sine.inOut' });
       await tween(ember, { opacity: 0.02, duration: 1.2 * ec(), ease: 'sine.inOut' });
       if (!alive()) return false;
-      await waitRaw(400);
+      await waitRaw(250);
     }
-    await tween(ember, { opacity: 1, duration: 1.8 * ec(), ease: 'sine.in' });
+    await tween(ember, { opacity: 1, duration: 1.5 * ec(), ease: 'sine.in' });
     if (!alive()) return false;
 
     // it catches
@@ -1123,13 +1162,13 @@
     gsap.to(ember, { opacity: 0, duration: 0.8 });
     gsap.to(blackout, { opacity: 0.55, duration: 1.6 });
     wrap.style.setProperty('--dark', 0.85);
-    await camTo(L.x, L.y + 10, 2.4, 2.2, 'power2.inOut');
+    await camTo(L.x, L.y + 10, 2.4, 1.8, 'power2.inOut');
     if (!alive()) return false;
     closeup.querySelector('span').textContent = o.prizeLabel || 'The 1st prize';
     closeup.querySelector('b').textContent = winner;
     fitText(closeup.querySelector('b'), 1100, 120, 60);
     closeup.className = 'closeup show';
-    await waitRaw(2400);
+    await waitRaw(2100);
     if (!alive()) return false;
 
     // the light runs along the garland and the whole tree comes back
@@ -1139,7 +1178,7 @@
     gsap.to(blackout, { opacity: 0, duration: 2.4, onComplete: () => blackout.classList.remove('on') });
     XMAS.scene.setDim(0);
     XMAS.scene.setSnow(1);
-    await camHome(2.4);
+    await camHome(2.0);
     if (!alive()) return false;
     later(() => showLabels([], true), 200);
     celebrate(true);
@@ -1195,7 +1234,7 @@
   }
 
   XMAS.tree = {
-    layout, reset, run, showWinner, setStatus, markWon, unmarkWon, markPicked, clearPicked,
+    layout, reset, run, intro, outro, showWinner, setStatus, markWon, unmarkWon, markPicked, clearPicked,
     cancel: () => { reset(); },
     setTimeScale(x) { timeScale = x; gsap.globalTimeline.timeScale(x); XMAS.audio.setRate && XMAS.audio.setRate(x); },
     get timeScale() { return timeScale; }

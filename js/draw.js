@@ -36,7 +36,7 @@
     return { prizes, rounds };
   }
 
-  const SECONDS = { grand: 150, full: 100, quick: 58, batch: 70 };
+  const SECONDS = { grand: 92, full: 64, quick: 38, batch: 52 };   // measured at x1, Space to winner
   function estimate(ranked, show, speed = 1) {
     if (!ranked.length) return { rounds: 0, minutes: 0 };
     const { rounds } = plan(ranked, show);
@@ -168,6 +168,12 @@
     setRedrawVisible(false);
     XMAS.ui.setCounter(`Round ${pad2(state.round + 1)} / ${pad2(state.rounds.length)}`);
     enterPanel();
+    if (state.redrawIndex == null && state.phase === 'announce') {
+      const r = round(), ps = roundPrizes(r);
+      XMAS.tree.intro(r.count > 1
+        ? { lines: ps.map((p) => ({ rank: p.label })), hold: 1800 }
+        : { prizeText: `${isGrand() ? 'The 1st prize' : ps[0].label} · ${ps[0].name}`, hold: isGrand() ? 2400 : 1800 });
+    }
   }
 
   function wonCue() {
@@ -277,8 +283,12 @@
     box.hidden = !box.hidden;
   }
 
-  function nextPrize() {
+  async function nextPrize() {
     if (isLast()) { showResults(); return; }
+    if (busy) return;
+    busy = true;
+    await XMAS.tree.outro();
+    busy = false;
     state.round++;
     state.phase = 'announce';
     state.pending = null;

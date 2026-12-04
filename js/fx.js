@@ -4,7 +4,7 @@
   const canvas = document.getElementById('confetti');
   const g = canvas.getContext('2d');
   const colors = ['#ffd56b', '#fff3c4', '#ff5a5a', '#47d68a', '#56a8ff', '#ffb43a'];
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = XMAS.reduceMQ;
   let pieces = [];
   let raf = null;
   let rain = 0;

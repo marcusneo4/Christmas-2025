@@ -14,7 +14,7 @@
     const wrap = document.getElementById('tree-wrap');
 
   if (join) {
-    try { join.querySelector('.join-qr').innerHTML = XMAS.qr.svg(link, { quiet: 2 }); } catch (e) { join.hidden = true; }
+    try { join.querySelector('.join-qr').innerHTML = XMAS.qr.svg(link, { quiet: 3 }); } catch (e) { join.hidden = true; }
     join.querySelector('.join-code').textContent = cfg.code;
     join.querySelector('.join-url').textContent = base.replace(/^https?:\/\//, '');
   }
@@ -32,6 +32,7 @@
 
   if (join && wrap) new MutationObserver(() => {
     join.classList.toggle('dim', wrap.classList.contains('focus') || wrap.classList.contains('hush') || wrap.classList.contains('rollcall'));
+    join.classList.toggle('small', wrap.classList.contains('running') || wrap.classList.contains('celebrate'));   // big and easy to scan between rounds, a corner card while the draw runs
   }).observe(wrap, { attributes: true, attributeFilter: ['class'] });
 
   XMAS.spectate = {

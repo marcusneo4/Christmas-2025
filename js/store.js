@@ -73,9 +73,16 @@
     clearDraw: () => remove('draw'),
     getSuspense: () => read('suspense', 'auto'),
     setSuspense: (q) => write('suspense', q),
+    getReduceMotion: () => read('reducemotion', false),
+    setReduceMotion: (v) => { write('reducemotion', !!v); XMAS.motion.reduce = !!v; document.documentElement.classList.toggle('reduce-motion', !!v); },
     getMuted: () => read('muted', false),
     setMuted: (m) => write('muted', m)
   };
+  /* Full animation by default, whatever the computer's own setting says (this is a show on a TV).
+     Setup has a 'Reduce motion' switch for anyone who needs calmer movement. */
+  XMAS.motion = { reduce: XMAS.store.getReduceMotion() };
+  XMAS.reduceMQ = { get matches() { return XMAS.motion.reduce; }, addEventListener() {} };
+  document.documentElement.classList.toggle('reduce-motion', XMAS.motion.reduce);
   XMAS.random = { randomInt, shuffle };
   XMAS.parseNames = parseNames;
 })();

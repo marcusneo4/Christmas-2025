@@ -2,7 +2,7 @@
    and form a soft collage behind the results.
    Photos come from photos/photos.js; until you add some, small drawn placeholders are used. */
 (() => {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = XMAS.reduceMQ;
 
   /* ---- placeholder pictures, drawn once ---- */
   function placeholders() {
@@ -73,7 +73,7 @@
 
   /* ---- draw screen: polaroids float in the open spaces around the tree ---- */
   const SLOTS = [
-    { x: [630, 900], y: [110, 440] }, { x: [1640, 1880], y: [400, 640] },
+    { x: [630, 900], y: [110, 440] }, { x: [1640, 1880], y: [600, 820] },
     { x: [610, 860], y: [500, 700] }
   ];
   const layer = document.getElementById('photo-layer');
@@ -83,7 +83,7 @@
 
   const calm = () => {
     const w = document.getElementById('tree-wrap');
-    return w.classList.contains('focus') || w.classList.contains('hush') || w.classList.contains('rollcall') || w.classList.contains('spotlit') || w.classList.contains('celebrate');
+    return w.classList.contains('focus') || w.classList.contains('hush') || w.classList.contains('rollcall') || w.classList.contains('spotlit') || w.classList.contains('intro') || w.classList.contains('celebrate');
   };
 
   function spawn() {

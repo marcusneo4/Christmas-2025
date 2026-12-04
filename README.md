@@ -105,3 +105,11 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 
 - Photos fade in and out around the tree, and more drift slowly down behind the tree and the results (they keep their own pace at any speed and dim during the tense moments).
 - Until you add your own, drawn placeholders are used. To add yours: copy the pictures into the `photos` folder and list them in `photos/photos.js`.
+
+## Pacing and motion
+
+- Measured at x1 (Space to winner): quick round about 33s, full round about 60s, 1st prize about 85s. Every timed beat lives in one `PACE` table at the top of the cut-down code in `js/tree.js`.
+- Cut-downs start brisk and slow down near the end. In full shows each of the last four lights gets a spotlit close-up; quick shows get a spotlight sweep over the tree. The lights then lift off into baubles and the spotlight goes straight to the cracks.
+- Between prizes the winner card, shards and confetti fade, then the title card shows on a dimmed tree while the prize is announced. Space lights the tree straight away.
+- The show always runs with full animation, even if the computer has animations turned off. Setup has a Motion switch (Full / Reduced) if calmer movement is needed.
+- The phone QR card is big between rounds and shrinks to the corner while the draw runs.

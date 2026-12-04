@@ -1,7 +1,7 @@
 /* The room: a painted fir tree with depth (canvas, painted once and cached), the spiral
    light garland that wraps it, drifting bokeh behind and slow snow in front. */
 (function () {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = XMAS.reduceMQ;
 
   /* Tree geometry, in tree-stage coordinates (1320×1080). Shared with tree.js. */
   const G = { CX: 660, TIP: 168, BASE: 928, HALF: 545, W: 1320, H: 1080 };
