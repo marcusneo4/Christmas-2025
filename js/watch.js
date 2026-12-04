@@ -225,7 +225,8 @@
   $('clear-me').addEventListener('click', () => { setMe(null); sheet.hidden = true; });
 
   /* ---------------- baubles (final four and the duel) ---------------- */
-  const BB = ['#c9302c', '#d6a21e', '#2f6fb4', '#2f9a5b', '#8a4fc4', '#d9622b'];
+  const BB = ['#d6303f', '#1fa56b', '#3479da', '#8e55d8'];   // same four jewel colours as the TV
+  let arriveNext = false;                                      // true when the lights have just lifted off the tree
   let bbKey = '';
   const bbEls = new Map();
   function crackPaths(name) {
@@ -246,17 +247,31 @@
     const box = $('baubles'); box.innerHTML = ''; bbEls.clear();
     box.classList.toggle('two', S.baubles.length <= 2);
     S.baubles.forEach((b, i) => {
-      const c = BB[hash(b.name) % BB.length];
+      const c = BB[i % BB.length];
       const el = document.createElement('div');
       el.className = 'bb';
-      el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="bg${i}" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="${c}"/><stop offset="1" stop-color="#14070a"/></radialGradient></defs><rect x="42" y="1" width="16" height="12" rx="2.5" fill="#c9a23c"/><circle cx="50" cy="56" r="43" fill="url(#bg${i})"/><ellipse cx="34" cy="36" rx="12" ry="6" fill="#fff" opacity=".4" transform="rotate(-30 34 36)"/><g class="crk">${crackPaths(b.name).map((d) => `<path d="${d}"/>`).join('')}</g></svg><span class="nm"></span>`;
+      el.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+        <radialGradient id="bg${i}" cx=".36" cy=".3" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".2" stop-color="${c}"/><stop offset=".78" stop-color="${c}" stop-opacity=".62"/><stop offset="1" stop-color="#0b0508"/></radialGradient>
+        <linearGradient id="gd${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c4c0f"/><stop offset=".14" stop-color="#d9ad3e"/><stop offset=".34" stop-color="#ffe9a0"/><stop offset=".55" stop-color="#f2c75a"/><stop offset=".84" stop-color="#c69325"/><stop offset="1" stop-color="#6c4c0f"/></linearGradient>
+        <clipPath id="cl${i}"><circle cx="50" cy="57" r="41"/></clipPath></defs>
+        <circle cx="50" cy="5" r="3.6" fill="none" stroke="#e2b64a" stroke-width="1.5"/>
+        <rect x="41" y="8" width="18" height="11" rx="3.5" fill="url(#gd${i})"/>
+        <circle cx="50" cy="57" r="41" fill="${c}"/><circle cx="50" cy="57" r="41" fill="url(#bg${i})"/>
+        <g clip-path="url(#cl${i})"><rect x="0" y="48" width="100" height="19" fill="url(#gd${i})"/><path d="M0 50.5H100M0 64.5H100" stroke="#5a3c05" stroke-opacity=".55" stroke-width=".7" stroke-dasharray="1 1.4"/></g>
+        <ellipse cx="34" cy="37" rx="12" ry="5.5" fill="#fff" opacity=".55" transform="rotate(-28 34 37)"/>
+        <circle cx="30" cy="77" r="1.2" fill="#ffd56b"/><circle cx="38" cy="83" r="1" fill="#ff7a7a"/><circle cx="71" cy="78" r="1.1" fill="#7fc0ff"/>
+        <circle class="heat" cx="50" cy="57" r="41" fill="#fff"/>
+        <g class="crk">${crackPaths(b.name).map((d) => `<path d="${d}"/>`).join('')}</g></svg><span class="nm"></span>`;
+      if (arriveNext) { el.classList.add('arrive'); el.style.animationDelay = i * 0.32 + 's'; el.style.setProperty('--dl', i * 0.32 + 's'); }
       el.querySelector('.nm').textContent = b.name;
-      if (b.name === me) el.querySelector('.nm').style.color = '#ffd56b';
+      if (b.name === me) el.classList.add('mine');
       el.style.setProperty('--c', c);
       box.appendChild(el);
       bbEls.set(b.name, el);
     });
     syncBaubles();
+    if (arriveNext) setTimeout(() => box.querySelectorAll('.arrive').forEach((e) => e.classList.remove('arrive')), 3800);
+    arriveNext = false;
   }
   function syncBaubles() {
     box_spot();
@@ -363,7 +378,7 @@
     }
     if (type === 'hit') { shake(d.name); if (d.name === me) vibrate(18); }
     if (type === 'burst') { buildBaubles(false); syncBaubles(); shards(d.name); if (d.name === me) vibrate([60, 40, 160]); }
-    if (type === 'baubles') { bbKey = ''; }
+    if (type === 'baubles') { bbKey = ''; arriveNext = !reduce; }
     renderAll(false);
     if (type === 'win') renderWin(true);
     if (type === 'winners' || type === 'screen') renderResults();

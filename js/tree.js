@@ -30,6 +30,8 @@
   const G = XMAS.scene.G;
   const CX = G.CX, CY = 540, HANG_Y = 640;
   const NAMES_AT = 70;   // names are shown whenever this many lights or fewer are on the tree
+  const BAUBLE = ['#d6303f', '#1fa56b', '#3479da', '#8e55d8'];   // four clearly different jewel colours (phones use the same)
+  const HANG_TOP = 400;     // where the threads meet the garland
   const COLORS = ['#ff4d4d', '#ffae2b', '#3fd27f', '#4da3ff', '#ff73bd', '#ffe14d', '#b48cff'];
 
   let lights = new Map();   // name → light
@@ -40,6 +42,7 @@
   let timeScale = 1;
   let token = 0;
   let sway = null;
+  let lift = null;          // the lights-to-baubles timeline
   let dipUntil = 0;
   let labelsDirty = false;
   const look = { alpha: 1 };
@@ -392,6 +395,7 @@
     sleepers.clear();
     XMAS.audio.stopAll();
     if (sway) { sway.kill(); sway = null; }
+    if (lift) { lift.kill(); lift = null; }
     gsap.killTweensOf([...cams, flash, closeup, blackout, ember, look, '.hang', '.bauble', '.ribbon']);
     gsap.set(cams, { x: 0, y: 0, scale: 1, transformOrigin: '0 0' });
     gsap.set(blackout, { opacity: 0 });
@@ -424,25 +428,74 @@
   function clearPicked() { order.forEach((L) => { L.picked = false; }); }
 
   /* ---------- Baubles ---------- */
+  /* A beaded gold garland the baubles hang from. It is straight, so a bauble can slide along it. */
+  function makeGarland(xs) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const x0 = Math.min(...xs) - 380, x1 = Math.max(...xs) + 380, y = HANG_TOP;
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'swag');
+    svg.setAttribute('viewBox', '0 0 1920 1080');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.innerHTML = `<defs><linearGradient id="gar-g" gradientUnits="userSpaceOnUse" x1="${x0}" x2="${x1}" y1="0" y2="0"><stop offset="0" stop-color="#e8b84a" stop-opacity="0"/><stop offset=".14" stop-color="#e8b84a"/><stop offset=".86" stop-color="#e8b84a"/><stop offset="1" stop-color="#e8b84a" stop-opacity="0"/></linearGradient></defs>
+      <path d="M${x0} ${y} L${x1} ${y}" stroke="url(#gar-g)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M${x0} ${y} L${x1} ${y}" stroke="url(#gar-g)" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 24" opacity=".9"/>
+      ${xs.map((x) => `<circle cx="${x}" cy="${y}" r="8" fill="#ffe9a0" stroke="#a87818" stroke-width="2"/>`).join('')}`;
+    finalsEl.append(svg);
+    return svg;
+  }
+
+  /* Each finalist's light flares, lifts off its branch as a glowing orb, grows as it floats into place,
+     then cools into a glass bauble while its thread draws down from the garland. */
+  function liftOff(baubles, garland, alive) {
+    const tl = gsap.timeline();
+    lift = tl;
+    baubles.forEach((b) => { gsap.set(b.hang.querySelector('.cap'), { opacity: 0 }); gsap.set(b.glassEl, { opacity: 0 }); gsap.set(b.hang.querySelector('.ribbon'), { scaleY: 0 }); });
+    tl.to(garland, { opacity: 1, duration: S(1.1), ease: 'power1.out' }, 0);
+    A().whoosh(0.6);
+    baubles.forEach((b, i) => {
+      const L = lights.get(b.name);
+      const t0 = S(0.15 + i * 0.32);
+      const orb = document.createElement('i');
+      orb.className = 'orb';
+      orb.style.setProperty('--c', L.color);
+      finalsEl.append(orb);
+      const gy = HANG_Y - 2;                        // the bauble's centre
+      gsap.set(orb, { x: L.x, y: L.y, scale: 0.3, opacity: 0 });
+      tl.call(() => { if (!alive()) return; L.hot = 1.6; L.lifted = true; A().whoosh(0.7); }, null, t0);
+      tl.to(orb, { opacity: 1, scale: 1.1, duration: S(0.4), ease: 'power2.out' }, t0);
+      tl.to(orb, { x: b.x, duration: S(1.5), ease: 'power2.inOut' }, t0 + S(0.35));
+      tl.to(orb, { y: gy, duration: S(1.5), ease: 'power3.out' }, t0 + S(0.35));
+      tl.to(orb, { scale: 5.2, '--c': b.color, duration: S(1.5), ease: 'power1.inOut' }, t0 + S(0.35));
+      tl.to(b.hang.querySelector('.ribbon'), { scaleY: 1, duration: S(0.6), ease: 'power2.out' }, t0 + S(1.2));
+      const at = t0 + S(1.85);
+      tl.call(() => { if (alive()) A().tinkle(); }, null, at);
+      tl.to(b.glassEl, { opacity: 1, duration: S(0.5), ease: 'power1.out' }, at);
+      tl.to(b.hang.querySelector('.cap'), { opacity: 1, duration: S(0.4) }, at);
+      tl.fromTo(b.hang.querySelector('.heat'), { opacity: 1 }, { opacity: 0, duration: S(1.0), ease: 'power2.out' }, at);
+      tl.to(orb, { opacity: 0, duration: S(0.5), ease: 'power1.in', onComplete: () => orb.remove() }, at);
+    });
+    if (reduce.matches) tl.progress(1);
+  }
+
   function makeHang(name, color, x) {
     const hang = document.createElement('div');
     hang.className = 'hang';
     hang.style.left = x + 'px';
-    hang.style.height = HANG_Y + 'px';
-    hang.innerHTML = '<i class="ribbon"></i><div class="bauble"><i class="cap"></i><div class="glass"><b class="bn"></b></div></div>';
+    hang.style.height = (HANG_Y - HANG_TOP) + 'px';
+    hang.innerHTML = '<i class="ribbon"></i><div class="bauble"><i class="cap"></i><div class="glass"><i class="tex"></i><i class="band"></i><i class="gloss"></i><b class="bn"></b><i class="heat"></i></div></div>';
     hang.style.setProperty('--c', color);
     hang.querySelector('.bn').textContent = name;
     finalsEl.append(hang);
     const glassEl = hang.querySelector('.glass');
     const bn = hang.querySelector('.bn');
     requestAnimationFrame(() => {
-      let size = 54;
+      let size = 46;
       bn.style.fontSize = size + 'px';
-      while (bn.scrollWidth > 176 && size > 32) { size -= 2; bn.style.fontSize = size + 'px'; }
-      if (bn.scrollWidth > 176) {
+      while (bn.scrollWidth > 210 && size > 28) { size -= 2; bn.style.fontSize = size + 'px'; }
+      if (bn.scrollWidth > 210) {
         // long names wrap onto two lines rather than shrinking out of sight
         bn.classList.add('wrap');
-        while (bn.scrollHeight > size * 2.1 && size > 24) { size -= 2; bn.style.fontSize = size + 'px'; }
+        while (bn.scrollHeight > size * 2.1 && size > 22) { size -= 2; bn.style.fontSize = size + 'px'; }
       }
     });
     return { name, hang, x, color, glassEl, bauble: hang.querySelector('.bauble'), glass: XMAS.glass.create(glassEl), gone: false };
@@ -788,26 +841,25 @@
       await camHome(0.6);
     }
 
-    // ACT 4 — the finalists drop in as glass baubles
-    setStatus(finals.length, finals.length === 1 ? 'only one light left' : 'Who will crack?');
+    // ACT 4 — the finalists' lights lift off the tree and cool into glass baubles
+    const NUM = { 2: 'Two', 3: 'Three', 4: 'Four' };
+    setStatus(finals.length, finals.length === 1 ? 'only one light left' : `${NUM[finals.length] || finals.length} lights. One prize.`);
     wrap.classList.add('focus');
-    setLook(0.25, 1);
-    const gap = 290;
+    setLook(0.25, 1.4);
+    const gap = 310;
+    const garland = makeGarland(finals.map((_, i) => CX + (i - (finals.length - 1) / 2) * gap));
     const baubles = finals.map((name, i) => {
       const x = CX + (i - (finals.length - 1) / 2) * gap;
       const L = lights.get(name);
-      L.lifted = true;
       L.show = false; L.label.classList.remove('on');
-      return makeHang(name, L.color, x);
+      return makeHang(name, BAUBLE[i % BAUBLE.length], x);
     });
     SP('baubles', { names: finals });
-    A().whoosh(1);
-    const hangs = baubles.map((b) => b.hang);
-    gsap.fromTo(hangs, { y: -900, rotation: () => (Math.random() - 0.5) * 24 },
-      { y: 0, duration: reduce.matches ? 0 : S(1.2), ease: 'bounce.out', stagger: S(0.2) });
-    gsap.to(hangs, { rotation: 0, duration: S(2.6), ease: 'elastic.out(1, 0.25)', delay: S(0.9) });
-    await wait(1600 + baubles.length * 200);
+    liftOff(baubles, garland, alive);
+    await wait(Math.round(3300 + (baubles.length - 1) * 320));
     if (!alive()) return false;
+    const hangs = baubles.map((b) => b.hang);
+    setStatus(finals.length, finals.length === 1 ? 'only one light left' : 'Who will crack?');
     if (!reduce.matches) {
       sway = gsap.to(hangs, { rotation: '+=1.6', duration: 1.8, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: { each: 0.35, from: 'random' } });
     }

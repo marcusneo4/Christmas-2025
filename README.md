@@ -93,3 +93,8 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 - Rehearsals are broadcast too (with a REHEARSAL badge) so you can test beforehand. Everything needs internet on the TV and the phones.
 - Live updates go through a free Supabase Realtime channel (project `christmas-draw-relay`, settings in `js/config.js`). The code is not secret, which is fine for family use.
 - Late joiners get the current state straight away; nothing is sent before it happens on the TV, so there are no spoilers.
+
+## Final four to baubles
+
+- When four lights are left, the camera pulls back and each finalist's light lifts off its branch as a glowing orb, floats to the front and cools into a glass bauble on a short thread from a gold garland (about 3.5s at x1). Phones show the same moment.
+- Baubles are bigger, each in its own colour (red, emerald, blue, violet), with a gold band carrying the name. The glass, mercury mottling and gold caps are all drawn in code, so cracks and shards fit exactly.
