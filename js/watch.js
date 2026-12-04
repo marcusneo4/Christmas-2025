@@ -1,4 +1,4 @@
-/* Phone spectator: watches the TV's draw over the relay. It only listens (plus emoji reactions); it cannot control anything. */
+/* Phone spectator: watches the TV's draw over the relay. It only listens; it cannot control anything. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const app = $('app');
@@ -33,7 +33,6 @@
     onMessage(ev, p) {
       if (ev === 'snap') { onSnap(p); }
       else if (ev === 'e') { onEvent(p); }
-      else if (ev === 'rx') { muteUntil = Date.now() + 5000; }
     }
   });
   function hello() { helloTries++; relay.send('hello', { t: Date.now() }); }
@@ -224,15 +223,6 @@
   $('sheet-close').addEventListener('click', () => { sheet.hidden = true; });
   sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.hidden = true; });
   $('clear-me').addEventListener('click', () => { setMe(null); sheet.hidden = true; });
-
-  /* ---------------- reactions ---------------- */
-  let muteUntil = 0;
-  document.querySelectorAll('.react button').forEach((b) => b.addEventListener('click', () => {
-    if (b.classList.contains('cool')) return;
-    if (Date.now() > muteUntil) relay.send('r', { e: b.dataset.e });   // TV asks phones to hold off when reactions pile up
-    vibrate(12);
-    b.classList.add('cool'); setTimeout(() => b.classList.remove('cool'), 1500);
-  }));
 
   /* ---------------- baubles (final four and the duel) ---------------- */
   const BB = ['#c9302c', '#d6a21e', '#2f6fb4', '#2f9a5b', '#8a4fc4', '#d9622b'];

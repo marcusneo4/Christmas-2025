@@ -287,7 +287,7 @@ textarea::placeholder { color: var(--dim); }
 @keyframes star-lit { 0%, 100% { filter: drop-shadow(0 0 22px rgba(255, 213, 107, .9)); } 50% { filter: drop-shadow(0 0 38px rgba(255, 230, 150, 1)); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* spectator join card and phone reactions */
+/* spectator join card */
 .join { position: absolute; right: 64px; top: 104px; width: 176px; padding: 10px 10px 8px; border-radius: 16px; text-align: center; z-index: 5; pointer-events: none; transition: opacity .8s;
   background: rgba(8, 12, 24, .78); border: 1px solid rgba(255, 224, 150, .3); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
 .join.dim { opacity: .16; }
@@ -297,9 +297,6 @@ textarea::placeholder { color: var(--dim); }
 .join-url { font: 600 11px var(--text); color: var(--dim); word-break: break-all; }
 .join-dot { position: absolute; right: 9px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: #d9534f; box-shadow: 0 0 0 2px rgba(0, 0, 0, .5); }
 .join.online .join-dot { background: #5ee08a; box-shadow: 0 0 10px #5ee08a, 0 0 0 2px rgba(0, 0, 0, .5); }
-.react-layer { position: absolute; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
-.react { position: absolute; left: var(--x); bottom: -90px; font-size: calc(64px * var(--s)); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); animation: react-up var(--d) ease-out forwards; }
-@keyframes react-up { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 12% { opacity: 1; transform: translate(0, -80px) scale(1); } 100% { transform: translate(var(--sway), -1250px) scale(1); opacity: .0; } }
 
 /* polaroid photos */
 .photo-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
@@ -480,7 +477,6 @@ textarea::placeholder { color: var(--dim); }
   .closeup.show { opacity: 1; }
   .beam { transition-duration: .01ms !important; }
   .prize-panel.drum .prize-label, .prize-panel.drum .prize-name { animation: none !important; }
-  .react { animation-duration: 1s !important; }
   .winner-plate:not(.multi)::before, .winner-plate:not(.multi)::after { animation: none; }
   .winner-plate.show { animation: none; opacity: 1; transform: translate(-50%, -50%); }
 }

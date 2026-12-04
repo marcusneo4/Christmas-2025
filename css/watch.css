@@ -128,15 +128,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .res li.first .who { font-size: 40px; }
 .hint { margin-top: 16px; text-align: center; color: var(--dim); font-size: 13px; }
 
-/* dock: find my name + reactions */
+/* dock: find my name */
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 10px; align-items: center; padding: 10px var(--pad) max(10px, env(safe-area-inset-bottom)); background: linear-gradient(to top, rgba(7, 10, 20, .96) 60%, transparent); }
 .find { flex: 1; height: 54px; border-radius: 27px; background: var(--gold); color: #1d1405; font: 800 17px var(--text); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
 .find.has { background: rgba(255, 255, 255, .1); color: var(--ink); box-shadow: none; border: 1px solid rgba(255, 246, 224, .2); font-size: 15px; }
-.react { display: flex; gap: 6px; }
-.react button { width: 54px; height: 54px; border-radius: 50%; font-size: 26px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 246, 224, .16); transition: transform .12s; }
-.react button:active { transform: scale(.88); }
-.react button.cool { opacity: .4; }
-#app[data-view="wait"] .react, #app[data-mode="dark"] .dock, #app[data-mode="ember"] .dock { display: none; }
+#app[data-mode="dark"] .dock, #app[data-mode="ember"] .dock { display: none; }
 #app[data-mode="dark"] .dock, #app[data-mode="ember"] .dock { visibility: hidden; }
 
 /* find-my-name sheet */

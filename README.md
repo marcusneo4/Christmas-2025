@@ -89,7 +89,7 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 
 - The TV shows a "Watch on your phone" card (QR code and room code **888**). Guests scan it, or open `watch.html` on the site and type 888.
 - Phones only watch, they cannot control the draw. They see the live count, prize, tree, names, cracking baubles, the reveal and the results.
-- Find my name pins your own light and buzzes (Android) when it goes out. 🎉😱🙏 reactions float up on the TV. The results card can be screenshotted.
+- Find my name pins your own light and buzzes (Android) when it goes out. The results card can be screenshotted.
 - Rehearsals are broadcast too (with a REHEARSAL badge) so you can test beforehand. Everything needs internet on the TV and the phones.
 - Live updates go through a free Supabase Realtime channel (project `christmas-draw-relay`, settings in `js/config.js`). The code is not secret, which is fine for family use.
 - Late joiners get the current state straight away; nothing is sent before it happens on the TV, so there are no spoilers.
