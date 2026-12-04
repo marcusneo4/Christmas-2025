@@ -61,6 +61,9 @@
       return null;
     },
     setRanked: (list) => write('ranked', list),
+    /* Optional photo per prize, keyed by prize name so reordering never loses it. */
+    getPrizePhotos: () => read('prizephotos', {}),
+    setPrizePhotos: (m) => write('prizephotos', m),
     getSpeed: () => read('speed', 1),
     setSpeed: (v) => write('speed', v),
     getShow: () => read('show', { fullTop: 5, rest: 'quick' }),

@@ -149,7 +149,7 @@ textarea::placeholder { color: var(--dim); }
   scrollbar-color: var(--gold-dk) transparent; scrollbar-width: thin;
   display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows, 8), 48px); grid-auto-flow: column; column-gap: 26px; row-gap: 4px; align-content: start;
 }
-.prize-edit li { display: grid; grid-template-columns: 22px 62px 1fr 32px; align-items: center; gap: 8px; border-radius: 10px; transition: background .15s, opacity .15s; }
+.prize-edit li { display: grid; grid-template-columns: 22px 62px 1fr 34px 32px; align-items: center; gap: 8px; border-radius: 10px; transition: background .15s, opacity .15s; }
 .prize-edit li.dragging { opacity: .35; }
 .prize-edit li.over { background: rgba(255, 213, 107, .14); box-shadow: inset 0 3px 0 var(--gold); }
 .prize-edit .grip { color: var(--dim); font-size: 22px; cursor: grab; display: grid; place-items: center; }
@@ -161,6 +161,9 @@ textarea::placeholder { color: var(--dim); }
   background: rgba(0, 0, 0, .25); color: var(--ink); caret-color: var(--gold); font: 700 19px var(--text);
 }
 .prize-edit input:focus { outline: none; border-color: var(--gold); }
+.prize-edit .pic { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: var(--dim); font-size: 19px; border: 1px dashed rgba(255, 246, 224, .22); background-size: cover; background-position: center; }
+.prize-edit .pic:hover { color: var(--gold); border-color: var(--gold); }
+.prize-edit .pic.has { border: 2px solid var(--gold); }
 .prize-edit .rm { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--dim); font-size: 18px; }
 .prize-edit .rm:hover { background: rgba(255, 90, 90, .25); color: #fff; }
 .prize-text { font-size: 22px; }
@@ -261,15 +264,37 @@ textarea::placeholder { color: var(--dim); }
 #camera-top { pointer-events: none; }
 .lights-canvas { position: absolute; left: 0; top: 0; width: 1320px; height: 1080px; pointer-events: none; }
 .star { position: absolute; left: 660px; top: 150px; width: 128px; height: 128px; transform: translate(-50%, -50%); }
-.star svg { position: relative; width: 100%; height: 100%; color: #3a3424; transition: color .4s, filter .6s, transform .6s var(--ease-snap); }
+.star svg { position: relative; width: 100%; height: 100%; overflow: visible; transition: filter .6s, transform .6s var(--ease-snap); filter: drop-shadow(0 0 10px rgba(255, 200, 100, .35)); animation: star-idle 3.4s ease-in-out infinite; }
+.star .f1 { fill: #8a6e2c; transition: fill .5s; }
+.star .f2 { fill: #5e4a1c; transition: fill .5s; }
+.star .rim { fill: #3a2c0e; stroke: #3a2c0e; stroke-width: .6; stroke-linejoin: round; transition: fill .5s, stroke .5s; }
+.star .gl { fill: rgba(255, 255, 255, .45); }
+.star .halo { position: absolute; inset: -70px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 120, .34), transparent 62%); opacity: .5; animation: halo 3.4s ease-in-out infinite; }
+.star .tw { position: absolute; width: 14px; height: 14px; opacity: 0; background: radial-gradient(circle, #fff, transparent 70%); border-radius: 50%; animation: tw 2.6s ease-in-out infinite; }
+.star .tw1 { left: 8px; top: 20px; } .star .tw2 { right: 6px; top: 46px; animation-delay: .9s; } .star .tw3 { left: 52px; bottom: 6px; animation-delay: 1.7s; }
+@keyframes star-idle { 0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 200, 100, .28)); } 50% { filter: drop-shadow(0 0 20px rgba(255, 200, 100, .6)); } }
+@keyframes halo { 0%, 100% { opacity: .35; transform: scale(.94); } 50% { opacity: .75; transform: scale(1.06); } }
+@keyframes tw { 0%, 70%, 100% { opacity: 0; transform: scale(.3); } 80% { opacity: 1; transform: scale(1.4); } }
 .star .rays {
-  position: absolute; inset: -140px; border-radius: 50%; opacity: 0; transition: opacity .8s;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 213, 107, .34) 0 4deg, transparent 4deg 18deg);
-  mask-image: radial-gradient(circle, #000 0 16%, transparent 62%);
+  position: absolute; inset: -150px; border-radius: 50%; opacity: 0; transition: opacity .8s;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 213, 107, .34) 0 3deg, transparent 3deg 15deg);
+  mask-image: radial-gradient(circle, #000 0 14%, transparent 62%);
 }
-.star.lit svg { color: var(--gold); filter: drop-shadow(0 0 24px rgba(255, 213, 107, .95)); transform: scale(1.2); }
+.star.lit .f1 { fill: #fff0a8; } .star.lit .f2 { fill: #f0b53a; } .star.lit .rim { fill: #b97d14; stroke: #b97d14; }
+.star.lit svg { animation: star-lit 2.2s ease-in-out infinite; transform: scale(1.2); }
+.star.lit .halo { opacity: 1; background: radial-gradient(circle, rgba(255, 224, 140, .75), transparent 62%); animation: none; transform: scale(1.5); transition: transform .8s, opacity .8s; }
 .star.lit .rays { opacity: 1; animation: spin 14s linear infinite; }
+@keyframes star-lit { 0%, 100% { filter: drop-shadow(0 0 22px rgba(255, 213, 107, .9)); } 50% { filter: drop-shadow(0 0 38px rgba(255, 230, 150, 1)); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* polaroid photos */
+.photo-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
+.photo-layer.under { z-index: 0; }
+.polaroid { position: absolute; margin: 0; padding: 10px 10px 8px; background: #f7f3ea; border-radius: 3px; box-shadow: 0 14px 34px rgba(0, 0, 0, .55), 0 2px 5px rgba(0, 0, 0, .4); opacity: 0; will-change: transform, opacity; }
+.polaroid img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; background: #222; filter: saturate(1.05) contrast(1.02); }
+.polaroid figcaption { min-height: 24px; padding-top: 6px; font: 600 15px var(--text); color: #3b3326; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.photo-layer.under .polaroid { filter: blur(1.2px) saturate(.9); }
+.polaroid::after { content: ''; position: absolute; inset: 10px 10px auto 10px; aspect-ratio: 5 / 4; box-shadow: inset 0 0 22px rgba(0, 0, 0, .25); pointer-events: none; }
 
 /* names, shown once the field is small enough to read */
 .labels { position: absolute; inset: 0; transition: opacity .8s ease; --lfs: 23px; }
@@ -357,6 +382,11 @@ textarea::placeholder { color: var(--dim); }
 .bokeh { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; pointer-events: none; }
 .snow { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 8; }
 
+.title-card { position: absolute; left: 660px; top: 470px; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 70px 120px; opacity: 0; pointer-events: none; z-index: 9; text-align: center;
+  background: radial-gradient(ellipse closest-side, rgba(5, 8, 16, .88) 55%, transparent); }
+.tc-kick { white-space: nowrap; font: 800 24px var(--text); letter-spacing: .36em; text-transform: uppercase; color: var(--gold); padding-left: .5em; }
+.tc-prize { font: 900 118px/0.95 var(--display); color: var(--ink); white-space: nowrap; text-shadow: 0 6px 30px rgba(0, 0, 0, .8); }
+.tc-rank { font: 700 30px var(--text); letter-spacing: .22em; text-transform: uppercase; color: var(--ink-2); }
 .winner-plate {
   position: absolute; left: 660px; top: 470px; transform: translate(-50%, -50%) scale(.85);
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
@@ -365,6 +395,23 @@ textarea::placeholder { color: var(--dim); }
 }
 .winner-plate.show { animation: plate-in 1s var(--ease-snap) .25s forwards; }
 @keyframes plate-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.6); filter: blur(10px); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: blur(0); } }
+.winner-plate:not(.multi) {
+  padding: 66px 110px 60px; border: 3px solid transparent; border-radius: 22px;
+  background: linear-gradient(#070a14, #0c1122) padding-box, linear-gradient(135deg, #fff3b0, #d49a2a 38%, #fff0a0 58%, #b8791c) border-box;
+  box-shadow: 0 0 70px rgba(255, 200, 90, .35), 0 34px 90px rgba(0, 0, 0, .75), inset 0 0 70px rgba(255, 200, 90, .08);
+  outline: 1px solid rgba(255, 224, 150, .35); outline-offset: -15px;
+}
+.winner-plate:not(.multi)::before, .winner-plate:not(.multi)::after {
+  content: ''; position: absolute; width: 38px; height: 38px; background: radial-gradient(circle, #fff 0 12%, rgba(255, 230, 150, .9) 22%, transparent 62%);
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); animation: glint 2.4s ease-in-out infinite;
+}
+.winner-plate:not(.multi)::before { left: -16px; top: -16px; }
+.winner-plate:not(.multi)::after { right: -16px; bottom: -16px; animation-delay: 1.2s; }
+@keyframes glint { 0%, 100% { transform: scale(.5) rotate(0); opacity: .5; } 50% { transform: scale(1.25) rotate(45deg); opacity: 1; } }
+.wp-photo { position: absolute; right: 40px; bottom: -150px; width: 170px; margin: 0; padding: 9px 9px 9px; background: #f7f3ea; border-radius: 3px; transform: rotate(6deg); box-shadow: 0 14px 34px rgba(0, 0, 0, .6); }
+.wp-photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.wp-photo[hidden] { display: none; }
+.winner-plate.multi .wp-photo { display: none; }
 .wp-label { white-space: nowrap; font: 800 26px var(--text); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
 .wp-name { font: 900 150px/0.95 var(--display); color: var(--ink); white-space: nowrap; text-shadow: 0 6px 30px rgba(0, 0, 0, .8); }
 .wp-prize { font: 700 28px var(--text); color: var(--ink-2); }
@@ -415,9 +462,10 @@ textarea::placeholder { color: var(--dim); }
 
 /* ---------- Reduced motion: keep the suspense (timing, light), drop the movement ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .star.lit .rays, .ck-gl circle, .hang.critical .glass, .badge.live i, .cue .watch, .closeup.show { animation: none !important; }
+  .star .halo, .star .tw, .star svg, .star.lit svg, .star.lit .rays, .ck-gl circle, .hang.critical .glass, .badge.live i, .cue .watch, .closeup.show { animation: none !important; }
   .closeup.show { opacity: 1; }
   .beam { transition-duration: .01ms !important; }
   .prize-panel.drum .prize-label, .prize-panel.drum .prize-name { animation: none !important; }
+  .winner-plate:not(.multi)::before, .winner-plate:not(.multi)::after { animation: none; }
   .winner-plate.show { animation: none; opacity: 1; transform: translate(-50%, -50%); }
 }

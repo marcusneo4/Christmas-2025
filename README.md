@@ -77,3 +77,10 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 - Names are on the tree from the start when 70 or fewer are in (with 150, they appear at the 64 mark).
 - Speed ×1 / ×1.5 / ×2 / ×3: corner button or keys 1–4, any time. The default is remembered and the time estimate follows it.
 - Each prize is announced with a drumroll and the name building in.
+
+## Look and photos
+
+- Photos: copy pictures into the `photos` folder and list them in `photos/photos.js` (instructions inside). Until then, drawn placeholders are used. Polaroids drift in and out around the tree during the draw (and pause for the final four and the reveal), and form a soft collage behind the results.
+- Prize photos: in setup, the small photo button on each prize row adds an optional picture that shows on that prize's winner card.
+- The tree has no ornaments (only the cracking baubles in the finale), a faceted star, wrapped presents, and snow on the branches, ground and in the air.
+- Lights are re-spread only for the first two cuts; after that they stay put. Cuts are quicker, and each round opens with a title card and (final four) a spotlight sweep.

@@ -201,54 +201,107 @@
       g.globalAlpha = 1;
     }
 
-    // glass ornaments with a reflection of the room
-    const ballColors = [['#ffe9a8', '#9a6c12'], ['#ff9c9c', '#7d161c'], ['#e9eef7', '#5d6678'], ['#9fd0ff', '#173a6c'], ['#b9f0c8', '#185c33']];
-    for (let i = 0; i < 26; i++) {
-      const t = TIERS[1 + Math.floor(r() * 5)];
-      const v = 0.35 + r() * 0.55;
-      const y = t.top + v * (t.bot - t.top);
-      const half = G.halfAt(y) * 0.78;
-      const x = CX + (r() * 2 - 1) * half;
-      const rad = 8 + r() * 7;
-      const [hi, lo] = ballColors[i % ballColors.length];
-      g.fillStyle = 'rgba(0,0,0,.4)';
-      g.beginPath(); g.arc(x + 2, y + 4, rad, 0, Math.PI * 2); g.fill();
-      const gr = g.createRadialGradient(x - rad * 0.4, y - rad * 0.45, rad * 0.08, x, y, rad);
-      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.22, hi); gr.addColorStop(1, lo);
+    // snow resting on the branch tips of each tier
+    TIERS.forEach((t, ti) => {
+      if (ti === 0) return;
+      const w1 = G.halfAt(t.bot) * 1.0;
+      const n = Math.round(w1 / 6);
+      for (let i = 0; i < n; i++) {
+        const x = CX - w1 + r() * w1 * 2;
+        const yy = t.bot - 8 + r() * 14 - Math.abs(x - CX) / w1 * 20;
+        const rw = 5 + r() * 9;
+        g.fillStyle = `rgba(240,247,255,${0.35 + r() * 0.45})`;
+        g.beginPath(); g.ellipse(x, yy, rw, 2.2 + r() * 2.4, (r() - 0.5) * 0.5, 0, Math.PI * 2); g.fill();
+      }
+    });
+
+    // snowy ground under the tree
+    const drift = (cx0, cy0, rx, ry, a0) => {
+      const gr = g.createLinearGradient(0, cy0 - ry, 0, cy0 + ry);
+      gr.addColorStop(0, `rgba(250,253,255,${a0})`); gr.addColorStop(0.6, `rgba(205,222,242,${a0 * 0.9})`); gr.addColorStop(1, 'rgba(120,150,190,0)');
       g.fillStyle = gr;
-      g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1;
-      g.beginPath(); g.arc(x, y, rad * 0.7, Math.PI * 0.15, Math.PI * 0.55); g.stroke();
-      g.fillStyle = '#c9a23c';
-      g.fillRect(x - 2.5, y - rad - 3, 5, 4);
+      g.beginPath(); g.ellipse(cx0, cy0, rx, ry, 0, 0, Math.PI * 2); g.fill();
+    };
+    drift(CX, 1056, 560, 46, 0.88);
+    drift(CX - 330, 1050, 230, 30, 0.9);
+    drift(CX + 340, 1052, 240, 30, 0.9);
+    drift(CX - 120, 1044, 200, 20, 0.7);
+    drift(CX + 150, 1044, 220, 20, 0.7);
+    // sparkle on the snow
+    for (let i = 0; i < 90; i++) {
+      const x = CX + (r() * 2 - 1) * 560, y = 1030 + r() * 44;
+      g.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.6})`;
+      g.fillRect(x, y, 1.4, 1.4);
     }
 
-    // presents under the tree
+    // presents under the tree: 3/4 boxes with wrapping, ribbon and bow
+    const paper = (kind, x, y, w, h, c1, c2) => {
+      g.save();
+      g.beginPath(); g.rect(x, y, w, h); g.clip();
+      g.fillStyle = c1; g.fillRect(x, y, w, h);
+      g.fillStyle = c2; g.globalAlpha = 0.35;
+      if (kind === 'stripe') for (let i = -h; i < w + h; i += 14) { g.beginPath(); g.moveTo(x + i, y); g.lineTo(x + i + 7, y); g.lineTo(x + i + 7 - h * 0.5, y + h); g.lineTo(x + i - h * 0.5, y + h); g.fill(); }
+      if (kind === 'dots') for (let yy = y + 6; yy < y + h; yy += 12) for (let xx = x + 6 + ((yy - y) % 24 ? 6 : 0); xx < x + w; xx += 12) { g.beginPath(); g.arc(xx, yy, 2.2, 0, 6.3); g.fill(); }
+      if (kind === 'plaid') { for (let xx = x + 6; xx < x + w; xx += 16) g.fillRect(xx, y, 5, h); for (let yy = y + 6; yy < y + h; yy += 16) g.fillRect(x, yy, w, 5); }
+      if (kind === 'snowflake') for (let yy = y + 10; yy < y + h; yy += 20) for (let xx = x + 10 + ((yy - y) % 40 ? 10 : 0); xx < x + w; xx += 20) { g.fillRect(xx - 3, yy - 0.5, 6, 1); g.fillRect(xx - 0.5, yy - 3, 1, 6); }
+      g.restore();
+    };
     const gifts = [
-      { x: CX - 270, w: 96, h: 46, c: '#9c1f2a', rib: '#f2d27a' },
-      { x: CX - 160, w: 70, h: 62, c: '#1d4f7a', rib: '#e9eef7' },
-      { x: CX + 140, w: 100, h: 40, c: '#d9b45a', rib: '#9c1f2a' },
-      { x: CX + 262, w: 66, h: 54, c: '#1f6a43', rib: '#f2d27a' },
-      { x: CX - 40, w: 54, h: 32, c: '#e9e2d0', rib: '#c2333a' },
-      { x: CX + 40, w: 60, h: 44, c: '#5b2a7a', rib: '#f2d27a' }
+      { x: CX - 285, w: 104, h: 58, d: 20, c: '#a3202c', c2: '#ffffff', rib: '#f2d27a', pat: 'stripe' },
+      { x: CX - 170, w: 76, h: 76, d: 18, c: '#1d4f7a', c2: '#cfe6ff', rib: '#f3f6fb', pat: 'snowflake' },
+      { x: CX + 150, w: 112, h: 50, d: 20, c: '#cba24c', c2: '#7a1620', rib: '#a3202c', pat: 'plaid' },
+      { x: CX + 275, w: 72, h: 66, d: 18, c: '#1f6a43', c2: '#ffffff', rib: '#f2d27a', pat: 'dots' },
+      { x: CX - 52, w: 62, h: 40, d: 14, c: '#ece5d2', c2: '#c2333a', rib: '#c2333a', pat: 'stripe' },
+      { x: CX + 46, w: 66, h: 56, d: 16, c: '#5b2a7a', c2: '#e6d5ff', rib: '#f2d27a', pat: 'dots' }
     ];
-    gifts.forEach((p) => {
-      const top = 1070 - p.h;
-      g.fillStyle = 'rgba(0,0,0,.45)';
-      g.fillRect(p.x - p.w / 2 + 6, top + 8, p.w, p.h);
-      const gr = g.createLinearGradient(p.x - p.w / 2, 0, p.x + p.w / 2, 0);
-      gr.addColorStop(0, p.c); gr.addColorStop(1, shade(p.c, -0.4));
-      g.fillStyle = gr;
-      g.fillRect(p.x - p.w / 2, top, p.w, p.h);
-      g.fillStyle = 'rgba(255,255,255,.08)';
-      g.fillRect(p.x - p.w / 2, top, p.w, 5);
-      g.fillStyle = p.rib;
-      g.fillRect(p.x - 5, top, 10, p.h);
-      g.fillRect(p.x - p.w / 2, top + p.h * 0.42, p.w, 8);
-      g.beginPath();
-      g.ellipse(p.x - 11, top - 5, 12, 7, -0.5, 0, Math.PI * 2);
-      g.ellipse(p.x + 11, top - 5, 12, 7, 0.5, 0, Math.PI * 2);
-      g.fill();
+    gifts.forEach((p, gi) => {
+      const x0 = p.x - p.w / 2, base = 1066 - (gi % 2) * 4, top = base - p.h, d = p.d;
+      // soft contact shadow on the snow
+      const sh = g.createRadialGradient(p.x + 8, base + 2, 4, p.x + 8, base + 2, p.w * 0.85);
+      sh.addColorStop(0, 'rgba(20,30,60,.55)'); sh.addColorStop(1, 'rgba(20,30,60,0)');
+      g.fillStyle = sh; g.beginPath(); g.ellipse(p.x + 8, base + 2, p.w * 0.85, 12, 0, 0, 6.3); g.fill();
+      // front face
+      paper(p.pat, x0, top, p.w, p.h, p.c, p.c2);
+      const fs = g.createLinearGradient(x0, top, x0 + p.w, base);
+      fs.addColorStop(0, 'rgba(255,255,255,.16)'); fs.addColorStop(0.5, 'rgba(255,255,255,0)'); fs.addColorStop(1, 'rgba(0,0,0,.3)');
+      g.fillStyle = fs; g.fillRect(x0, top, p.w, p.h);
+      // right side face
+      g.fillStyle = shade(p.c, -0.45);
+      g.beginPath(); g.moveTo(x0 + p.w, top); g.lineTo(x0 + p.w + d * 0.7, top - d * 0.6); g.lineTo(x0 + p.w + d * 0.7, base - d * 0.6); g.lineTo(x0 + p.w, base); g.fill();
+      // top face
+      g.fillStyle = shade(p.c, 0.18);
+      g.beginPath(); g.moveTo(x0, top); g.lineTo(x0 + d * 0.7, top - d * 0.6); g.lineTo(x0 + p.w + d * 0.7, top - d * 0.6); g.lineTo(x0 + p.w, top); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.22)';
+      g.beginPath(); g.moveTo(x0, top); g.lineTo(x0 + d * 0.7, top - d * 0.6); g.lineTo(x0 + d * 0.7 + p.w * 0.5, top - d * 0.6); g.lineTo(x0 + p.w * 0.5, top); g.fill();
+      // ribbon: vertical band over front and top, horizontal band across the front
+      const rw = Math.max(9, p.w * 0.14);
+      const rg = g.createLinearGradient(p.x - rw / 2, 0, p.x + rw / 2, 0);
+      rg.addColorStop(0, shade(p.rib, -0.2)); rg.addColorStop(0.45, p.rib); rg.addColorStop(1, shade(p.rib, -0.35));
+      g.fillStyle = rg;
+      g.fillRect(p.x - rw / 2, top, rw, p.h);
+      g.beginPath(); g.moveTo(p.x - rw / 2, top); g.lineTo(p.x - rw / 2 + d * 0.7, top - d * 0.6); g.lineTo(p.x + rw / 2 + d * 0.7, top - d * 0.6); g.lineTo(p.x + rw / 2, top); g.fill();
+      const hy = top + p.h * 0.5;
+      const hg = g.createLinearGradient(0, hy - rw / 2, 0, hy + rw / 2);
+      hg.addColorStop(0, shade(p.rib, 0.15)); hg.addColorStop(1, shade(p.rib, -0.3));
+      g.fillStyle = hg; g.fillRect(x0, hy - rw / 2, p.w, rw);
+      g.fillStyle = shade(p.rib, -0.4);
+      g.beginPath(); g.moveTo(x0 + p.w, hy - rw / 2); g.lineTo(x0 + p.w + d * 0.7, hy - rw / 2 - d * 0.6); g.lineTo(x0 + p.w + d * 0.7, hy + rw / 2 - d * 0.6); g.lineTo(x0 + p.w, hy + rw / 2); g.fill();
+      // bow on the top face
+      const bx = p.x + d * 0.35, by = top - d * 0.3 - 2, bs = Math.min(18, 8 + p.w * 0.1);
+      for (const dir of [-1, 1]) {
+        const lg = g.createRadialGradient(bx + dir * bs * 0.7, by - bs * 0.5, 1, bx + dir * bs * 0.7, by - bs * 0.3, bs);
+        lg.addColorStop(0, shade(p.rib, 0.35)); lg.addColorStop(1, shade(p.rib, -0.4));
+        g.fillStyle = lg;
+        g.beginPath(); g.ellipse(bx + dir * bs * 0.72, by - bs * 0.35, bs * 0.78, bs * 0.5, dir * -0.5, 0, 6.3); g.fill();
+        g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.stroke();
+      }
+      g.fillStyle = shade(p.rib, -0.15);
+      g.beginPath(); g.ellipse(bx, by - 1, bs * 0.32, bs * 0.3, 0, 0, 6.3); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(bx - 1, by - 2, bs * 0.12, bs * 0.08, 0, 0, 6.3); g.fill();
+      // snow dusting the top edge and in front of the base
+      g.fillStyle = 'rgba(245,250,255,.85)';
+      g.beginPath(); g.ellipse(x0 + p.w * 0.25, top - d * 0.2, p.w * 0.18, 3, 0, 0, 6.3); g.fill();
+      g.beginPath(); g.ellipse(p.x, base + 1, p.w * 0.6, 5, 0, 0, 6.3); g.fillStyle = 'rgba(235,244,255,.9)'; g.fill();
     });
   }
 
@@ -343,7 +396,7 @@
       c: warm[Math.floor(r() * warm.length)], a: 0.04 + r() * 0.1,
       vx: (r() - 0.5) * 0.08, vy: -0.03 - r() * 0.08, ph: r() * 6.28
     }));
-    flakes = Array.from({ length: 130 }, () => {
+    flakes = Array.from({ length: 210 }, () => {
       const near = r() < 0.12;
       return {
         x: r() * 1920, y: r() * 1080, rad: near ? 4 + r() * 5 : 1 + r() * 2.2,
@@ -371,11 +424,12 @@
     });
     sg.clearRect(0, 0, 1920, 1080);
     flakes.forEach((f) => {
+      const ctx = f.rad < 2 && !f.near ? bg : sg;   // the smallest, farthest flakes fall behind the tree
       f.y += f.vy * snowRate; f.sway += 0.01 * snowRate;
       const x = f.x + Math.sin(f.sway) * (f.near ? 18 : 8);
       if (f.y > 1090) { f.y = -10; f.x = Math.random() * 1920; }
-      sg.fillStyle = `rgba(255,255,255,${f.a * (1 - dim * 0.6)})`;
-      sg.beginPath(); sg.arc(x, f.y, f.rad, 0, Math.PI * 2); sg.fill();
+      ctx.fillStyle = `rgba(255,255,255,${f.a * (1 - dim * 0.6)})`;
+      ctx.beginPath(); ctx.arc(x, f.y, f.rad, 0, Math.PI * 2); ctx.fill();
     });
     raf = requestAnimationFrame(frame);
   }

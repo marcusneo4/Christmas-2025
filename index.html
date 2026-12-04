@@ -15,6 +15,7 @@
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.5 2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8Z" fill="currentColor"/></symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="10.5" r="1.8" fill="currentColor"/><path d="m4 18 5.5-5 3.5 3 3-2.5L21 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -116,6 +117,7 @@
 
     <!-- DRAW: Last Light Standing -->
     <section class="screen" id="draw" aria-label="Lucky draw">
+      <div class="photo-layer" id="photo-layer" aria-hidden="true"></div>
       <aside class="prize-panel" id="prize-panel">
         <p class="prize-label" id="prize-label"></p>
         <h2 class="prize-name" id="prize-name"></h2>
@@ -144,17 +146,21 @@
           <div class="labels" id="labels" aria-hidden="true"></div>
           <div class="star" id="star" aria-hidden="true">
             <div class="rays"></div>
-            <svg viewBox="0 0 24 24"><use href="#i-star"/></svg>
+            <div class="halo"></div>
+            <svg viewBox="0 0 24 24"><polygon class="rim" points="12.00,0.80 14.88,8.04 22.65,8.54 16.66,13.51 18.58,21.06 12.00,16.90 5.42,21.06 7.34,13.51 1.35,8.54 9.12,8.04"/><polygon class="f1" points="12,12 12.00,0.80 9.12,8.04"/><polygon class="f2" points="12,12 12.00,0.80 14.88,8.04"/><polygon class="f1" points="12,12 22.65,8.54 14.88,8.04"/><polygon class="f2" points="12,12 22.65,8.54 16.66,13.51"/><polygon class="f1" points="12,12 18.58,21.06 16.66,13.51"/><polygon class="f2" points="12,12 18.58,21.06 12.00,16.90"/><polygon class="f1" points="12,12 5.42,21.06 12.00,16.90"/><polygon class="f2" points="12,12 5.42,21.06 7.34,13.51"/><polygon class="f1" points="12,12 1.35,8.54 7.34,13.51"/><polygon class="f2" points="12,12 1.35,8.54 9.12,8.04"/><polygon class="gl" points="12,8.8 13.1,11 12,12.4 10.9,11"/></svg>
+            <i class="tw tw1"></i><i class="tw tw2"></i><i class="tw tw3"></i>
           </div>
         </div>
         <div class="closeup" id="closeup" aria-hidden="true"><span>Still glowing</span><b></b></div>
         <div class="beam" id="beam" aria-hidden="true"></div>
         <div class="finals" id="finals"></div>
         <div class="flash" id="flash" aria-hidden="true"></div>
+        <div class="title-card" id="title-card" aria-hidden="true"><span class="tc-kick">Last light standing</span><b class="tc-prize"></b><span class="tc-rank"></span></div>
         <div class="winner-plate" id="winner-plate">
           <span class="wp-label"></span>
           <b class="wp-name"></b>
           <span class="wp-prize"></span>
+          <figure class="wp-photo" hidden><img alt=""></figure>
           <ol class="wp-list"></ol>
         </div>
       </div>
@@ -172,6 +178,7 @@
 
     <!-- RESULTS -->
     <section class="screen" id="results" aria-label="Results">
+      <div class="photo-layer under" id="results-photos" aria-hidden="true"></div>
       <div class="results-head">
         <h2 class="results-title">Tonight's winners</h2>
         <div class="grand-card" id="grand"></div>
@@ -196,8 +203,10 @@
   <script src="js/audio.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/glass.js"></script>
+  <script src="photos/photos.js"></script>
   <script src="js/scene.js"></script>
   <script src="js/tree.js"></script>
+  <script src="js/photos.js"></script>
   <script src="js/draw.js"></script>
   <script src="js/app.js"></script>
 </body>

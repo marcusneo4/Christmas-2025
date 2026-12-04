@@ -103,6 +103,30 @@
   let view = 'list';
   let dragFrom = -1;
 
+  let photosMap = XMAS.store.getPrizePhotos() || {};
+  const photoInput = document.createElement('input');
+  photoInput.type = 'file'; photoInput.accept = 'image/*'; photoInput.hidden = true;
+  document.body.appendChild(photoInput);
+  let photoFor = '';
+  function pickPhoto(k) { photoFor = k; photoInput.value = ''; photoInput.click(); }
+  photoInput.addEventListener('change', () => {
+    const f = photoInput.files && photoInput.files[0];
+    if (!f || !photoFor) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      const m = 460, sc = Math.min(1, m / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      photosMap[photoFor] = c.toDataURL('image/jpeg', 0.82);
+      try { XMAS.store.setPrizePhotos(photosMap); } catch (e) { alert('That photo could not be saved (browser storage is full).'); }
+      URL.revokeObjectURL(url);
+      renderPrizes();
+    };
+    img.src = url;
+  });
+
   function savePrizes() { XMAS.store.setRanked(prizes); }
   const ord = (n) => XMAS.draw.ordinal(n);
 
@@ -154,7 +178,24 @@
       li.addEventListener('dragover', (e) => { if (dragFrom < 0) return; e.preventDefault(); li.classList.add('over'); });
       li.addEventListener('dragleave', () => li.classList.remove('over'));
       li.addEventListener('drop', (e) => { e.preventDefault(); const from = dragFrom; dragFrom = -1; move(from, i); });
-      li.append(grip, ball, name, rm);
+      const key = (p || '').trim().toLowerCase();
+      const pic = document.createElement('button');
+      pic.type = 'button';
+      pic.className = 'pic';
+      const has = key && photosMap[key];
+      pic.title = has ? 'Change or remove the photo for this prize' : 'Add a photo for this prize';
+      pic.setAttribute('aria-label', pic.title);
+      if (has) { pic.classList.add('has'); pic.style.backgroundImage = `url(${photosMap[key]})`; }
+      else pic.innerHTML = '<svg><use href="#i-photo"/></svg>';
+      pic.addEventListener('click', () => {
+        const k = (prizes[i] || '').trim().toLowerCase();
+        if (!k) { name.focus(); return; }
+        if (photosMap[k]) {
+          if (confirm('Remove this prize photo? (Cancel to pick a different one)')) { delete photosMap[k]; XMAS.store.setPrizePhotos(photosMap); renderPrizes(); return; }
+        }
+        pickPhoto(k);
+      });
+      li.append(grip, ball, name, pic, rm);
       prizeList.append(li);
     });
     renumber();

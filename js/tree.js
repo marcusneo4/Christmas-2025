@@ -17,6 +17,7 @@
   const labelsEl = $('labels');
   const finalsEl = $('finals');
   const beam = $('beam');
+  const tcard = $('title-card');
   const star = $('star');
   const plate = $('winner-plate');
   const closeup = $('closeup');
@@ -201,13 +202,13 @@
   }
 
   /* Survivors slide along the garland to spread out evenly, so their names have room. */
-  function spread(list, dur = 1) {
+  function spread(list, dur = 1, still = false) {
     const sorted = list.slice().sort((a, b) => a.s - b.s);
     const m = sorted.length;
     const margin = gl.length * 0.04;
     const targets = new Map();
     sorted.forEach((L, i) => {
-      const s = margin + ((i + 0.5) / m) * (gl.length - margin * 2);
+      const s = still ? L.s : margin + ((i + 0.5) / m) * (gl.length - margin * 2);
       targets.set(L, { s, ...XMAS.scene.along(gl, s) });
     });
     order.forEach((L) => { L.show = targets.has(L); L.label.classList.toggle('on', L.show); L.label.classList.remove('instant'); });
@@ -215,6 +216,7 @@
     sorted.forEach((L) => {
       const t = targets.get(L);
       const o = { s: L.s };
+      if (still) return;                                    // lights stay put; only the labels re-fit
       gsap.to(o, { s: t.s, duration: reduce.matches ? 0 : S(dur), ease: 'power2.inOut', onUpdate: () => { setPos(L, o.s); labelsDirty = true; } });
     });
     labelsDirty = true;
@@ -404,6 +406,7 @@
     plate.className = 'winner-plate';
     closeup.className = 'closeup';
     star.classList.remove('lit');
+    gsap.killTweensOf(tcard); gsap.set(tcard, { opacity: 0 });
     order.forEach((L) => {
       gsap.killTweensOf(L);
       setPos(L, L.s0);
@@ -520,11 +523,47 @@
   }
 
   /* ---------- Shared acts ---------- */
+  /* Opening title card: what is about to be drawn, over a dark tree. */
+  async function titleCard(o, alive) {
+    let rank = '', name = '';
+    if (o.lines && o.lines.length > 1) { rank = o.lines[0].rank + ' to ' + o.lines[o.lines.length - 1].rank; name = `${o.lines.length} prizes`; }
+    else { const parts = (o.prizeText || '').split(' · '); rank = parts.length > 1 ? parts[0] : ''; name = parts.length > 1 ? parts.slice(1).join(' · ') : parts[0] || ''; }
+    const pe = tcard.querySelector('.tc-prize');
+    pe.textContent = name;
+    tcard.querySelector('.tc-rank').textContent = rank;
+    fitText(pe, 1000, 118, 46);
+    A().whoosh(0.6);
+    gsap.fromTo(tcard, { opacity: 0, scale: 0.9, filter: 'blur(12px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: reduce.matches ? 0 : S(1.1), ease: 'power2.out' });
+    await wait(2700);
+    if (!alive()) return;
+    gsap.to(tcard, { opacity: 0, scale: 1.04, filter: 'blur(8px)', duration: reduce.matches ? 0 : S(0.8), ease: 'power1.in' });
+    await wait(600);
+  }
+
+  /* Final four: a spotlight sweeps slowly over each bauble in random order. It decides nothing. */
+  async function sweepFour(list, alive) {
+    beam.style.transition = 'left .55s cubic-bezier(.45,0,.25,1), opacity .4s';
+    beam.classList.add('show');
+    const seq = XMAS.random.shuffle(list.slice());
+    A().whoosh(0.5);
+    for (const b of seq) {
+      if (!alive()) return;
+      beam.style.left = b.x + 'px';
+      list.forEach((k) => k.hang.classList.toggle('lit', k === b));
+      A().tick(1);
+      await wait(950);
+    }
+    list.forEach((k) => k.hang.classList.remove('lit'));
+    beam.classList.remove('show');
+    await wait(400);
+    beam.style.transition = '';
+  }
+
   async function powerUp(pool, alive) {
     setStatus(pool.length, 'lights on the tree');
     A().powerUp();
     const sorted = pool.map((n) => lights.get(n)).sort((a, b) => a.s - b.s);
-    const span = pool.length > 40 ? 4.6 : 3.6;     // the garland lights up one bulb at a time
+    const span = pool.length > 40 ? 3.2 : 2.4;     // the garland lights up one bulb at a time
     sorted.forEach((L, i) => {
       const at = (i / sorted.length) * span + Math.random() * 0.1;
       gsap.delayedCall(S(at), () => {
@@ -551,7 +590,7 @@
     let wave = 0;
     hb(bpm);
     A().tension(0.05);
-    await wait(900);
+    await wait(600);
     while (survivors.length > target) {
       if (!alive()) return null;
       const len = survivors.length;
@@ -560,13 +599,13 @@
       const keepers = survivors.filter((n) => !losers.includes(n));
 
       setStatus(len, wave === 0 ? 'The lights are flickering…' : 'Here it comes again…');
-      dipUntil = performance.now() + (1000 * speed) / timeScale;
+      dipUntil = performance.now() + (600 * speed) / timeScale;
       A().buzz(0.7);
-      await wait(1000);
+      await wait(600);
       if (!alive()) return null;
 
       setStatus(len, 'Lights out…');
-      const dur = (wave === 0 ? 5200 : 3800) * speed;       // virtual ms the lights go out over
+      const dur = (wave === 0 ? 2800 : 2000) * speed;       // virtual ms the lights go out over
       A().lightsOut(dur / 1000 / timeScale, Math.min(16, losers.length));
       let remaining = len;
       losers.forEach((name) => {
@@ -575,7 +614,7 @@
           if (!alive()) return;
           const L = lights.get(name);
           L.fl = performance.now();
-          L.flDur = Math.max(300, (1000 * speed) / timeScale);
+          L.flDur = Math.max(250, (650 * speed) / timeScale);
           L.hot = 0;
           remaining--;
           $('status-num').textContent = remaining;
@@ -588,18 +627,19 @@
           const L = lights.get(name);
           if (L.fl || L.lifted) return;
           L.nm = performance.now();
-          L.nmDur = Math.max(400, (1500 * speed) / timeScale);
+          L.nmDur = Math.max(400, (900 * speed) / timeScale);
           A().buzz(0.3);
         }, dur * (0.1 + Math.random() * 0.7));
       });
-      await sleep(dur + 1300 * speed);
+      await sleep(dur + 650 * speed);
       if (!alive()) return null;
       survivors = keepers;
       setStatus(survivors.length, survivors.length > target ? 'still glowing' : 'lights left');
       gsap.fromTo('#status-num', { scale: 1.45, transformOrigin: '0 70%' }, { scale: 1, duration: 0.7, ease: 'back.out(2.2)' });
       const hot = survivors.length <= 12 ? 1 : survivors.length <= 30 ? 0.5 : 0;
       survivors.forEach((n) => { gsap.to(lights.get(n), { hot, duration: 0.6 }); });
-      if (survivors.length <= NAMES_AT) spread(survivors.map((n) => lights.get(n)), 1.4);
+      // only the first two cuts re-spread the lights; after that every light stays where it is
+      if (survivors.length <= NAMES_AT) spread(survivors.map((n) => lights.get(n)), 1.0, wave >= 2);
       const darkness = Math.min(0.85, 1 - survivors.length / total);
       wrap.style.setProperty('--dark', darkness);
       XMAS.scene.setDim(darkness);
@@ -607,7 +647,7 @@
       bpm += 10;
       hb(bpm);
       A().tension(Math.min(0.7, 0.2 + wave * 0.15));
-      await wait(1800);
+      await wait(1000);
     }
     return survivors;
   }
@@ -673,6 +713,12 @@
       plate.classList.remove('multi');
       nameEl.textContent = name;
       plate.querySelector('.wp-prize').textContent = prize;
+      const pf = plate.querySelector('.wp-photo');
+      const pn = (prize || '').split(' · ').slice(1).join(' · ').trim().toLowerCase();
+      let shot = null;
+      try { shot = pn && (XMAS.store.getPrizePhotos() || {})[pn]; } catch (e) { /* storage unavailable */ }
+      pf.hidden = !shot;
+      if (shot) pf.querySelector('img').src = shot;
       requestAnimationFrame(() => fitText(nameEl, 1100, 150, 60));
     }
     plate.classList.add('show');
@@ -705,6 +751,9 @@
     const winner = winners[0];
     const total = pool.length;
     wrap.classList.add('running');
+
+    // ACT 0 — title card
+    if (!quick) { await titleCard(o, alive); if (!alive()) return false; }
 
     // ACT 1 — power up along the garland
     await powerUp(pool, alive);
@@ -756,6 +805,7 @@
     // ACT 5 — cracks land on anyone; one bauble at a time breaks
     let left = baubles.slice();
     let bpm = 96;
+    if (!quick && left.length >= 3) { await sweepFour(left, alive); if (!alive()) return false; }
     while (left.length > 2) {
       setStatus(left.length, left.length === 4 ? 'Who will crack?' : 'One more will break…');
       A().tension(0.8);
