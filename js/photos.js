@@ -52,6 +52,9 @@
     return pool;
   }
 
+  // load every photo up front so none of them pops in half-drawn during the show
+  setTimeout(() => photos().forEach((p) => { const i = new Image(); i.decoding = 'async'; i.src = p.src; }), 500);
+
   let bag = [];
   function nextPhoto() {
     if (!bag.length) bag = photos().map((_, i) => i).sort(() => Math.random() - 0.5);
@@ -63,7 +66,9 @@
     el.className = 'polaroid';
     el.style.width = w + 'px';
     const img = document.createElement('img');
-    img.src = p.src; img.alt = ''; img.draggable = false;
+    img.alt = ''; img.draggable = false;
+    img.onload = () => { if (img.naturalHeight > img.naturalWidth * 1.05) el.classList.add('tall'); };   // portrait shots get a portrait frame
+    img.src = p.src;
     el.appendChild(img);
     const cap = document.createElement('figcaption');
     cap.textContent = p.caption || '';

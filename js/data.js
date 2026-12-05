@@ -1,4 +1,4 @@
-/* Default content for the Soon Family Christmas Lucky Draw 2025.
+/* Default content for the Soon Family Christmas Lucky Draw 2026.
    The host can change both lists on the setup screen; edits are saved in this browser. */
 window.XMAS = window.XMAS || {};
 

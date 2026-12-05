@@ -16,7 +16,7 @@ One host (family member) runs the app from a laptop plugged into a large TV at t
 
 ## Product Purpose
 
-A live lucky draw for the Soon Family Christmas 2025. It randomly picks winners from the family list and reveals them one by one in a suspenseful, cheer-worthy sequence, plus a picker that chooses players for party games. Success: the room is watching the TV and cheering at every reveal, and the draw is visibly fair.
+A live lucky draw for the Soon Family Christmas 2026. It randomly picks winners from the family list and reveals them one by one in a suspenseful, cheer-worthy sequence, plus a picker that chooses players for party games. Success: the room is watching the TV and cheering at every reveal, and the draw is visibly fair.
 
 ## Positioning
 
@@ -45,7 +45,7 @@ A family-owned party ritual, not a generic raffle tool: it carries the Soon fami
 
 ## Brand Commitments
 
-- Name: "Soon Family Christmas Lucky Draw 2025".
+- Name: "Soon Family Christmas Lucky Draw 2026".
 - Tone: suspense and delight, festive, for all ages. Pacing should build tension; fast reveals felt flat.
 
 ## Evidence on Hand

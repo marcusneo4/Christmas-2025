@@ -409,7 +409,7 @@
     if (!state) return '';
     const lines = byRank().map((p) => `${ordinal(p.rank).padStart(5)} prize — ${p.name}: ${p.who || '(not drawn)'}`);
     const absent = state.absent.length ? `\nRedrawn because they weren't here: ${state.absent.join(', ')}\n` : '';
-    return `Soon Family Christmas Lucky Draw 2025 — Winners${state.rehearsal ? ' (REHEARSAL)' : ''}\n\n${lines.join('\n')}\n${absent}`;
+    return `Soon Family Christmas Lucky Draw 2026 — Winners${state.rehearsal ? ' (REHEARSAL)' : ''}\n\n${lines.join('\n')}\n${absent}`;
   }
 
   /* ---------- Public ---------- */
