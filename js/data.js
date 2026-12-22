@@ -15,19 +15,21 @@ XMAS.DEFAULT_NAMES = [
 ];
 
 /* Prizes in rank order: the first item is the 1st prize. The draw counts up from the last
-   prize, so the 1st prize is always the finale. */
+   prize, so the 1st prize is always the finale. Each line is "Name | $price"; the price is optional. */
 XMAS.DEFAULT_PRIZES = [
-  'iPhone 17 Pro',
-  'iPad Wi-Fi 256GB',
-  '$600',
-  '$500',
-  '$400',
-  'Apple Watch',
-  'AirPods Pro',
-  'Gold Class ticket + $80 voucher',
-  'Air fryer',
-  'BBQ grill'
+  'iPhone 18 Pro 256GB | $1,899',
+  'Dyson vacuum cleaner | $939',
+  'Cash | $888',
+  'Dyson Airwrap | $807',
+  'Apple Watch Series 12 (46mm) | $669',
+  'Apple Watch Series 12 (42mm) | $599',
+  'Cash | $500',
+  'AirPods Pro 3 | $349',
+  'Sony headphones | $329',
+  'Cash | $300'
 ];
+/* Change this whenever the list above changes: browsers that saved an older list then pick up the new one, once. */
+XMAS.PRIZES_VERSION = '2026-12-22';
 
 /* 150 made-up names for a rehearsal run (never saved, never mixed into the real list). */
 XMAS.testNames = function (n = 150) {

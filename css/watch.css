@@ -41,9 +41,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .codeform button { height: 44px; padding: 0 18px; border-radius: 10px; background: var(--gold); color: #1d1405; font-weight: 800; }
 
 /* live */
-.prize { padding-top: 4px; }
+.prize { padding-top: 4px; display: flex; align-items: center; gap: 14px; }
+.ptile { position: relative; flex: none; margin: 0; aspect-ratio: 1; border-radius: 16px; overflow: hidden; isolation: isolate; background: radial-gradient(circle at 50% 38%, #fff 0 34%, #fbf1dc 66%, #ecd9b2 100%); box-shadow: 0 0 0 1.5px rgba(255, 224, 150, .7); }
+.ptile[hidden] { display: none; }
+.ptile img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; mix-blend-mode: multiply; }
+.prize .ptile { width: 92px; }
+.p-price { font: 900 26px/1.1 var(--display); color: var(--gold); }
+.win-card .ptile { width: min(46vw, 176px); margin: 0 auto 4px; border-radius: 22px; }
 .prize small { display: block; font: 800 13px var(--text); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
-.prize h1 { font: 900 clamp(40px, 13vw, 58px)/.95 var(--display); overflow-wrap: anywhere; }
+.prize h1 { font: 900 clamp(28px, 8.6vw, 40px)/.98 var(--display); overflow-wrap: anywhere; }
 .count { display: flex; align-items: baseline; gap: 10px; margin: 6px 0 2px; min-height: 64px; }
 .count b { font: 900 clamp(60px, 20vw, 84px)/.9 var(--display); color: var(--gold); font-variant-numeric: tabular-nums; }
 .count b.pop { animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
@@ -171,5 +177,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 @media (max-height: 640px) {
   .stage { min-height: 150px; max-height: 34dvh; }
   .count b { font-size: 56px; }
-  .prize h1 { font-size: clamp(34px, 11vw, 46px); }
+  .prize h1 { font-size: 28px; }
+  .prize .ptile { width: 72px; }
 }
+
+.res .p { white-space: normal !important; overflow: visible !important; overflow-wrap: anywhere; line-height: 1.25; }

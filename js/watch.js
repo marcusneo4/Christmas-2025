@@ -299,6 +299,13 @@
   }
 
   /* ---------------- reveal and results ---------------- */
+  /* A prize picture from the TV. Only the pictures that come with the site are ever loaded. */
+  function setTile(id, src) {
+    const f = $(id), ok = /^prizes\/[\w-]+\.(jpg|svg)$/.test(src || '');
+    f.hidden = !ok;
+    if (ok && f.firstElementChild.getAttribute('src') !== src) f.firstElementChild.src = src;
+  }
+  const priced = (name, price) => [name, price && !String(name).startsWith('$') ? price : ''].filter(Boolean).join(' · ');
   function renderWin(fresh) {
     const w = $('win');
     if (S.mode !== 'win' || !S.win) { w.classList.remove('closed'); return; }
@@ -306,7 +313,8 @@
     w.classList.toggle('multi', multi);
     $('win-label').textContent = d.label || '';
     $('win-name').textContent = d.name || '';
-    $('win-prize').textContent = d.prize || '';
+    $('win-prize').textContent = priced(d.prize || '', d.price);
+    setTile('win-tile', multi ? '' : d.img);
     const ul = $('win-list'); ul.innerHTML = '';
     (d.lines || []).forEach((l) => { const li = document.createElement('li'); li.innerHTML = '<span class="r"></span><b class="w"></b>'; li.children[0].textContent = `${l.rank} · ${l.prize}`; li.children[1].textContent = l.who; ul.appendChild(li); });
     const mine = !!me && (d.name === me || (d.lines || []).some((l) => l.who === me));
@@ -321,7 +329,7 @@
       if (i === 0) li.classList.add('first');
       if (w.who === me) li.classList.add('me');
       li.innerHTML = '<span class="l"></span><span class="p"></span><b class="who"></b>';
-      li.children[0].textContent = w.label; li.children[1].textContent = w.prize; li.children[2].textContent = w.who;
+      li.children[0].textContent = w.label; li.children[1].textContent = priced(w.prize, w.price); li.children[2].textContent = w.who;
       ol.appendChild(li);
     });
   }
@@ -332,7 +340,7 @@
     app.dataset.view = live ? 'live' : S.screen === 'results' ? 'results' : 'wait';
     app.dataset.mode = live ? S.mode : 'lights';
     $('badge').hidden = !(S.rehearsal && S.screen !== 'wait');
-    if (S.prize) { $('p-label').textContent = S.prize.label || ''; $('p-name').textContent = S.prize.name || ''; }
+    if (S.prize) { $('p-label').textContent = S.prize.label || ''; $('p-name').textContent = S.prize.name || ''; $('p-price').textContent = S.prize.price || ''; setTile('p-tile', S.prize.img); }
     $('txt').textContent = S.text || '';
     if (!(S.on && S.mode === 'lights')) $('num').textContent = S.num === null ? '' : S.num;
     syncDots(instant);

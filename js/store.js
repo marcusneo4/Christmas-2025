@@ -54,6 +54,12 @@
     setNamesText: (t) => write('namesText', t),
     /* Ranked prize names, 1st prize first. Older saves (draw order, with labels) are migrated once. */
     getRanked() {
+      if (read('prizever', null) !== XMAS.PRIZES_VERSION) {       // the family's list was updated: use it, keep the old one aside
+        const was = read('ranked', null);
+        if (was) write('ranked.old', was);
+        remove('ranked'); remove('prizes');
+        write('prizever', XMAS.PRIZES_VERSION);
+      }
       const ranked = read('ranked', null);
       if (Array.isArray(ranked)) return ranked.map(String);
       const old = read('prizes', null);

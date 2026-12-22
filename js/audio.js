@@ -190,6 +190,7 @@
         const t = ctx.currentTime + 0.02;
         thump(t, { freq: 58, gain: 0.5, dur: 0.14 });
         thump(t + 0.17, { freq: 50, gain: 0.35, dur: 0.16 });
+        if (api.onBeat) api.onBeat(heart.bpm);          // the picture pulses with the sound
         heart.timer = setTimeout(beat, 60000 / heart.bpm);
       };
       beat();
@@ -318,6 +319,106 @@
       for (let i = 0; i < 16; i++) {
         bell(2500 + Math.random() * 2500, t + 0.05 + Math.random() * 0.9, { gain: 0.02 + Math.random() * 0.03, decay: 0.35 + Math.random() * 0.5, wet: 0.5 });
       }
+    },
+
+    /* ---- The unwrapping ---- */
+    /* A parcel landing. */
+    thud(size = 1) {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.01;
+      thump(t, { freq: 72 - size * 14, gain: 0.7, dur: 0.3 + size * 0.15 });
+      noise(t, 0.12, { type: 'lowpass', freq: 700, gain: 0.2, wet: 0.3 });
+    },
+    /* Something shifting about inside the box. */
+    rattle() {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.01;
+      for (let i = 0; i < 7; i++) {
+        noise(t + i * 0.055 + Math.random() * 0.012, 0.045, { freq: 900 + Math.random() * 900, q: 3, gain: 0.13, wet: 0.12 });
+        if (i % 2 === 0) thump(t + i * 0.055, { freq: 130, gain: 0.12, dur: 0.05 });
+      }
+    },
+    /* Wrapping paper ripping open, then a sparkle. */
+    tear() {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.01;
+      for (let i = 0; i < 26; i++) noise(t + i * 0.013 + Math.random() * 0.008, 0.03, { type: 'highpass', freq: 1800 + i * 130, gain: 0.07 + Math.random() * 0.13, wet: 0.12 });
+      const f = noise(t, 0.42, { freq: 1500, q: 0.7, gain: 0.2, wet: 0.25, attack: 0.05 });
+      f.frequency.exponentialRampToValueAtTime(6500, t + 0.4);
+      thump(t + 0.3, { freq: 58, gain: 0.7, dur: 0.6 });
+      [784, 1046.5, 1318.5, 1568, 2093].forEach((fr, i) => bell(fr, t + 0.34 + i * 0.055, { gain: 0.08, decay: 1.8, wet: 0.6 }));
+    },
+    /* One step of the price counting up (k runs 0 to 1). */
+    count(k = 0) {
+      if (!ensure()) return;
+      bell(900 + k * 1100, ctx.currentTime + 0.005, { gain: 0.028, decay: 0.12, wet: 0.1 });
+    },
+    /* Till bell and coins: the price lands. */
+    ching(big = false) {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.01;
+      bell(2093, t, { gain: 0.13, decay: 1.1, wet: 0.35 });
+      bell(2637, t + 0.075, { gain: 0.14, decay: 1.5, wet: 0.4 });
+      for (let i = 0; i < (big ? 16 : 7); i++) bell(3000 + Math.random() * 2200, t + 0.14 + Math.random() * (big ? 0.9 : 0.4), { gain: 0.016, decay: 0.22, wet: 0.3 });
+    },
+    /* One rising note per prize in the opening line-up. */
+    step(i = 0) {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.01;
+      bell(PENTA[Math.min(i, PENTA.length - 1)], t, { gain: 0.09, decay: 1.4, wet: 0.5 });
+      thump(t, { freq: 90, gain: 0.14, dur: 0.1 });
+    },
+    /* A slow rise into the last moment. */
+    riser(seconds = 3) {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.01;
+      const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = o2.type = 'sawtooth';
+      [[o, 1], [o2, 1.006]].forEach(([x, d]) => { x.frequency.setValueAtTime(82 * d, t); x.frequency.exponentialRampToValueAtTime(330 * d, t + seconds); });
+      f.type = 'lowpass'; f.Q.value = 5;
+      f.frequency.setValueAtTime(180, t); f.frequency.exponentialRampToValueAtTime(2400, t + seconds);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + seconds * 0.92); g.gain.exponentialRampToValueAtTime(0.0001, t + seconds + 0.06);
+      o.connect(f); o2.connect(f); f.connect(g); route(g, 0.35);
+      o.start(t); o2.start(t); o.stop(t + seconds + 0.1); o2.stop(t + seconds + 0.1);
+    },
+    /* Brass: a short call for most prizes, the full one for the 1st. */
+    fanfare(grand = false) {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.02;
+      const horn = (freq, at, dur, gain) => {
+        const g = ctx.createGain(), f = ctx.createBiquadFilter();
+        f.type = 'lowpass'; f.Q.value = 1.2;
+        f.frequency.setValueAtTime(500, at); f.frequency.linearRampToValueAtTime(freq * 4.2, at + 0.06); f.frequency.setTargetAtTime(freq * 2.4, at + 0.08, 0.12);
+        g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(gain, at + 0.03);
+        g.gain.setValueAtTime(gain, at + dur * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, at + dur + 0.12);
+        [1, 1.004, 0.5].forEach((m) => { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq * m; o.connect(f); o.start(at); o.stop(at + dur + 0.2); });
+        f.connect(g); route(g, 0.45);
+      };
+      const seq = grand
+        ? [[[392], 0, 0.13], [[392], 0.17, 0.13], [[392], 0.34, 0.13], [[523.25, 392], 0.51, 0.42], [[587.33, 392], 1.0, 0.42], [[659.25, 523.25], 1.49, 0.3], [[783.99, 523.25, 659.25, 392], 1.88, 1.7]]
+        : [[[392], 0, 0.12], [[523.25], 0.15, 0.12], [[659.25, 523.25], 0.3, 0.14], [[783.99, 523.25, 392], 0.47, 0.75]];
+      seq.forEach(([notes, at, dur]) => notes.forEach((n) => horn(n, t + at, dur, 0.09 / Math.sqrt(notes.length))));
+    },
+    /* A roomful of people clapping: many small, uneven claps that swell and die away. */
+    applause(seconds = 4) {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.05;
+      const rate = ctx.sampleRate, len = Math.floor(rate * seconds);
+      const buf = ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        const claps = Math.round(seconds * 75);
+        for (let c = 0; c < claps; c++) {
+          const k = Math.random();
+          const shape = Math.min(1, k * 7) * Math.pow(1 - k, 0.8);
+          const at = Math.floor(k * (len - 1200)), amp = (0.25 + Math.random() * 0.75) * shape, fall = 130 + Math.random() * 260;
+          for (let i = 0; i < 1100; i++) d[at + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / fall);
+        }
+      }
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.55; g.gain.value = 0.62;
+      src.connect(f).connect(g); route(g, 0.35);
+      src.start(t);
     },
 
     /* Soft confirmation for UI actions. */

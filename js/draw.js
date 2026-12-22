@@ -4,7 +4,6 @@
 (function () {
   const $ = (id) => document.getElementById(id);
   const pad2 = (n) => String(n).padStart(2, '0');
-  const BULBS = ['#ff5a5a', '#ffb43a', '#47d68a', '#56a8ff', '#ff7fc0', '#ffe066'];
 
   function ordinal(n) {
     const v = n % 100;
@@ -16,7 +15,7 @@
   function plan(ranked, show) {
     const N = ranked.length;
     const prizes = [];
-    for (let r = N; r >= 1; r--) prizes.push({ rank: r, label: `${ordinal(r)} prize`, name: ranked[r - 1] });
+    for (let r = N; r >= 1; r--) prizes.push({ rank: r, label: `${ordinal(r)} prize`, ...XMAS.prize.parse(ranked[r - 1]) });
     const full = Math.max(1, show.fullTop | 0);
     const k = show.rest === 'batch5' ? 5 : show.rest === 'batch3' ? 3 : 1;
     const rounds = [];
@@ -40,13 +39,14 @@
   function estimate(ranked, show, speed = 1) {
     if (!ranked.length) return { rounds: 0, minutes: 0 };
     const { rounds } = plan(ranked, show);
-    const secs = rounds.reduce((a, r) => a + SECONDS[r.show] + 14, 0) / speed;
+    const secs = rounds.reduce((a, r) => a + SECONDS[r.show] + (r.show === 'grand' ? 24 : r.show === 'quick' ? 16 : 19), 0) / speed + 15;
     return { rounds: rounds.length, minutes: Math.max(1, Math.round(secs / 60)) };
   }
 
   let state = null;   // see start()
   let busy = false;
   let mode = 'prize'; // or 'players'
+  let lineup = false; // the opening line-up of every prize is on screen
   const players = { picked: [] };
 
   const save = () => { if (state && !state.rehearsal) XMAS.store.setDraw(state); };
@@ -62,7 +62,7 @@
   function renderRecent(items, head) {
     const ol = $('recent');
     ol.innerHTML = '';
-    items.slice(-6).reverse().forEach(([a, b]) => {
+    items.slice(-($('draw').classList.contains('players') ? 6 : 3)).reverse().forEach(([a, b]) => {
       const li = document.createElement('li');
       const s1 = document.createElement('span');
       s1.textContent = a;
@@ -81,16 +81,17 @@
   }
   /* Spectators: tell the phones about the round and the winners so far (never a winner before the reveal). */
   const SP = (t, d) => { try { if (XMAS.spectate) XMAS.spectate.emit(t, d); } catch (e) { /* never break the show */ } };
+  const forPhones = (p) => ({ price: p.price || '', img: XMAS.prize.art(p.title || p.name) });
   function spectWinners() {
     const list = [];
-    state.prizes.forEach((p, i) => { if (state.winners[i]) list.push({ rank: p.rank, label: p.label, prize: p.name, who: state.winners[i] }); });
+    state.prizes.forEach((p, i) => { if (state.winners[i]) list.push({ rank: p.rank, label: p.label, prize: p.name, who: state.winners[i], ...forPhones(p) }); });
     list.sort((a, b) => a.rank - b.rank);
     SP('winners', { list });
   }
   function spectRound() {
     if (state.redrawIndex != null) {
       const p = state.prizes[state.redrawIndex];
-      SP('round', { rehearsal: !!state.rehearsal, prize: { label: `Redraw · ${p.label}`, name: p.name }, names: pool(), round: { i: state.round + 1, n: state.rounds.length } });
+      SP('round', { rehearsal: !!state.rehearsal, prize: { label: `Redraw · ${p.label}`, name: p.title || p.name, ...forPhones(p) }, names: pool(), round: { i: state.round + 1, n: state.rounds.length } });
       return;
     }
     const r = round();
@@ -98,7 +99,7 @@
     const multi = r.count > 1;
     SP('round', {
       rehearsal: !!state.rehearsal,
-      prize: multi ? { label: `${ordinal(ps[ps.length - 1].rank)}–${ordinal(ps[0].rank)} prizes`, name: ps.map((p) => p.name).join(' · ') } : { label: isGrand() ? 'The 1st prize' : ps[0].label, name: ps[0].name },
+      prize: multi ? { label: `${ordinal(ps[ps.length - 1].rank)}–${ordinal(ps[0].rank)} prizes`, name: ps.map((p) => p.name).join(' · ') } : { label: isGrand() ? 'The 1st prize' : ps[0].label, name: ps[0].title || ps[0].name, ...forPhones(ps[0]) },
       names: pool(),
       round: { i: state.round + 1, n: state.rounds.length },
       lines: multi ? ps.map((p) => ({ rank: p.label, prize: p.name })) : null
@@ -132,48 +133,111 @@
   }
 
   /* ---------- Prize mode ---------- */
+  /* The prize beside the tree: picture and price. Empty for a round with several prizes. */
+  function showPrize(p) {
+    $('prize-show').hidden = !p;
+    $('prize-tile').innerHTML = '';
+    if (!p) return;
+    $('prize-tile').append(XMAS.prize.tile(p));
+    $('prize-price').textContent = p.price || '';
+  }
   function renderAnnounce() {
     const nameEl = $('prize-name');
     nameEl.classList.remove('multi');
-    if (state.redrawIndex != null) {
-      const p = state.prizes[state.redrawIndex];
-      $('prize-label').textContent = `Redraw · ${p.label}`;
-      nameEl.textContent = p.name;
-      setCue('<kbd>Space</kbd>Redraw this prize');
+    const redraw = state.redrawIndex != null;
+    const r = round();
+    const ps = redraw ? [state.prizes[state.redrawIndex]] : roundPrizes(r);
+    if (ps.length === 1) {
+      $('prize-label').textContent = redraw ? `Redraw · ${ps[0].label}` : isGrand() ? 'The 1st prize' : ps[0].label;
+      nameEl.textContent = ps[0].title || ps[0].name;
+      nameEl.classList.toggle('long', nameEl.textContent.length > 16);
+      showPrize(ps[0]);
     } else {
-      const r = round();
-      const ps = roundPrizes(r);
-      if (r.count === 1) {
-        $('prize-label').textContent = isGrand() ? 'The 1st prize' : ps[0].label;
-        nameEl.textContent = ps[0].name;
-      } else {
-        $('prize-label').textContent = `${ordinal(ps[ps.length - 1].rank)}–${ordinal(ps[0].rank)} prizes`;
-        nameEl.classList.add('multi');
-        nameEl.innerHTML = '';
-        ps.forEach((p) => {
-          const row = document.createElement('span');
-          row.innerHTML = '<i></i><em></em>';
-          row.children[0].textContent = ordinal(p.rank);
-          row.children[1].textContent = p.name;
-          nameEl.append(row);
-        });
-      }
-      setCue(`<kbd>Space</kbd>${isGrand() ? 'Light the tree for the 1st prize' : 'Light the tree'}`);
+      $('prize-label').textContent = `${ordinal(ps[ps.length - 1].rank)}–${ordinal(ps[0].rank)} prizes`;
+      nameEl.classList.add('multi');
+      nameEl.innerHTML = '';
+      showPrize(null);
+      ps.forEach((p) => {
+        const row = document.createElement('span');
+        row.innerHTML = '<i></i><em></em><u></u>';
+        row.children[0].textContent = ordinal(p.rank);
+        row.children[1].textContent = p.title || p.name;
+        row.children[2].textContent = p.price || '';
+        nameEl.append(row);
+      });
     }
+    setCue(redraw ? '<kbd>Space</kbd>Redraw this prize' : `<kbd>Space</kbd>${isGrand() ? 'Light the tree for the 1st prize' : 'Light the tree'}`);
     $('progress').textContent = `Round ${state.round + 1} of ${state.rounds.length}`;
     XMAS.tree.reset();
-    spectRound();
+    const unwrap = !redraw && state.phase === 'announce';
+    $('prize-panel').classList.toggle('sealed', unwrap);   // nobody sees the prize before the paper comes off
+    if (!unwrap) spectRound();
     XMAS.tree.setStatus(pool().length, 'names on the tree');
     prizeRecent();
     setRedrawVisible(false);
     XMAS.ui.setCounter(`Round ${pad2(state.round + 1)} / ${pad2(state.rounds.length)}`);
     enterPanel();
-    if (state.redrawIndex == null && state.phase === 'announce') {
-      const r = round(), ps = roundPrizes(r);
-      XMAS.tree.intro(r.count > 1
-        ? { lines: ps.map((p) => ({ rank: p.label })), hold: 1800 }
-        : { prizeText: `${isGrand() ? 'The 1st prize' : ps[0].label} · ${ps[0].name}`, hold: isGrand() ? 2400 : 1800 });
+    if (unwrap) {
+      XMAS.tree.intro({
+        prizes: ps, rank: $('prize-label').textContent, size: r.show === 'grand' ? 'grand' : r.show === 'full' ? 'full' : 'quick',
+        onOpen: spectRound,
+        onSettled: () => $('prize-panel').classList.remove('sealed')
+      });
     }
+  }
+
+  /* ---------- The opening line-up: everything there is to win tonight ---------- */
+  let luTimers = [];
+  function openLineup() {
+    lineup = true;
+    $('draw').classList.add('lineup-on');
+    const all = state.prizes.slice().reverse();              // 1st prize first on screen
+    const grid = $('lu-grid');
+    const cols = all.length <= 4 ? all.length : all.length <= 10 ? 5 : all.length <= 18 ? 6 : all.length <= 28 ? 7 : 9;
+    grid.style.setProperty('--cols', cols);
+    grid.style.setProperty('--w', Math.min(272, Math.floor((1440 - (cols - 1) * 24) / cols), Math.floor(790 / Math.ceil(all.length / cols)) - 98) + 'px');
+    grid.innerHTML = '';
+    all.forEach((p) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<i></i><b></b><span></span>';
+      li.prepend(XMAS.prize.tile(p));
+      li.children[1].textContent = ordinal(p.rank);
+      li.children[2].textContent = p.title || p.name;
+      li.children[3].textContent = p.price || '';
+      grid.append(li);
+    });
+    const total = all.reduce((a, p) => a + (p.value || 0), 0);
+    $('lu-total').parentNode.hidden = !total;
+    $('lu-total').textContent = '$0';
+    $('lu-cue').innerHTML = `<kbd>Space</kbd>Start with the ${roundPrizes()[0].label}`;
+    $('lineup').hidden = false;
+    gsap.set('#lineup', { opacity: 0 });
+    gsap.to('#lineup', { opacity: 1, duration: 0.6 });
+    gsap.set([...grid.children, '#lu-cue'], { opacity: 0 });
+    const step = all.length > 12 ? 0.22 : 0.42;
+    let sum = 0;
+    const shown = { v: 0 };
+    XMAS.audio.announce();
+    [...grid.children].reverse().forEach((li, i) => {        // they arrive from the last prize up to the 1st
+      luTimers.push(gsap.delayedCall(0.8 + i * step + (i === all.length - 1 ? 0.5 : 0), () => {
+        const top = i === all.length - 1;
+        gsap.fromTo(li, { opacity: 0, y: 46, scale: 0.72 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'back.out(1.8)' });
+        sum += all[all.length - 1 - i].value || 0;
+        gsap.to(shown, { v: sum, duration: 0.45, overwrite: true, onUpdate: () => { $('lu-total').textContent = XMAS.prize.fmt(Math.round(shown.v)); } });
+        XMAS.audio.step(i);
+        if (top) { li.classList.add('first'); XMAS.audio.ching(true); XMAS.audio.fanfare(false); gsap.to('#lu-cue', { opacity: 1, duration: 0.6, delay: 0.8 }); }
+      }));
+    });
+  }
+  function closeLineup(instant) {
+    if (!lineup) return;
+    lineup = false;
+    luTimers.forEach((t) => t.kill()); luTimers = [];
+    $('draw').classList.remove('lineup-on');
+    const el = $('lineup');
+    gsap.killTweensOf(el);
+    if (instant) { el.hidden = true; return; }
+    gsap.to(el, { opacity: 0, duration: 0.45, onComplete: () => { el.hidden = true; } });
   }
 
   function wonCue() {
@@ -207,7 +271,8 @@
       plateLabel: r.show === 'grand' ? '1st prize winner' : k > 1 ? 'They light the star!' : 'Lights the star!',
       prizeLabel: 'The 1st prize',
       prizeText: `${ps[0].label} · ${ps[0].name}`,
-      lines: ps.slice(0, k).map((p) => ({ rank: p.label, prize: p.name }))
+      item: ps[0],
+      lines: ps.slice(0, k).map((p) => ({ rank: p.label, prize: p.name, item: p }))
     });
     if (!done) { busy = false; return; }
     winners.forEach((w, j) => { state.winners[r.start + j] = w; XMAS.tree.markWon(w); });
@@ -231,7 +296,7 @@
     state.phase = 'running';
     save();
     setCue('<span class="watch">Watch the tree…</span>');
-    const done = await XMAS.tree.run({ pool: candidates, winners: [w], mode: 'quick', plateLabel: 'Redraw!', prizeText: `${p.label} · ${p.name}` });
+    const done = await XMAS.tree.run({ pool: candidates, winners: [w], mode: 'quick', plateLabel: 'Redraw!', prizeText: `${p.label} · ${p.name}`, item: p });
     if (!done) { busy = false; return; }
     state.winners[idx] = w;
     XMAS.tree.markWon(w);
@@ -294,7 +359,6 @@
     state.pending = null;
     save();
     renderAnnounce();
-    drumIn();
     const ps = roundPrizes();
     announce(`Next: ${ps.map((p) => `${p.label}, ${p.name}`).join('; ')}. Press Space to light the tree.`);
   }
@@ -303,7 +367,7 @@
     return state && state.rehearsal ? { badge: 'Rehearsal', tone: 'rehearsal' } : { badge: 'Live', tone: 'live' };
   }
 
-  function openPrizeMode() {
+  function openPrizeMode(fresh = false) {
     mode = 'prize';
     $('draw').classList.remove('players');
     $('draw').classList.toggle('rehearsal', Boolean(state.rehearsal));
@@ -315,21 +379,24 @@
       const ps = roundPrizes(r);
       const ws = ps.map((_, j) => state.winners[r.start + j]);
       XMAS.tree.showWinner(ws, r.count > 1
-        ? { plateLabel: 'They light the star!', lines: ps.map((p) => ({ rank: p.label, prize: p.name })) }
-        : { plateLabel: r.show === 'grand' ? '1st prize winner' : 'Lights the star!', prizeText: `${ps[0].label} · ${ps[0].name}` });
+        ? { plateLabel: 'They light the star!', lines: ps.map((p) => ({ rank: p.label, prize: p.name, item: p })) }
+        : { plateLabel: r.show === 'grand' ? '1st prize winner' : 'Lights the star!', prizeText: `${ps[0].label} · ${ps[0].name}`, item: ps[0] });
       wonCue();
       setRedrawVisible(true);
     } else {
       state.phase = 'announce';
+      if (fresh && state.prizes.length > 1) { XMAS.tree.reset(); openLineup(); return; }
       renderAnnounce();
-      drumIn();
+      if (state.redrawIndex != null) drumIn();
     }
   }
 
   /* ---------- Players mode (party games) ---------- */
   function renderPlayers() {
     $('prize-label').textContent = 'Game time';
-    $('prize-name').classList.remove('multi');
+    $('prize-name').classList.remove('multi', 'long');
+    $('prize-panel').classList.remove('sealed');
+    showPrize(null);
     $('prize-name').textContent = "Who's playing next?";
     $('progress').textContent = `${players.picked.length} picked so far`;
     setCue('<kbd>Space</kbd>Pick a player');
@@ -370,10 +437,11 @@
     const list = byRank();
     const gp = list[0];
     const g = $('grand');
-    g.innerHTML = '<span class="g-label"></span><b class="g-name"></b><span class="g-prize"></span>';
+    g.innerHTML = '<div><span class="g-label"></span><b class="g-name"></b><span class="g-prize"></span></div>';
+    g.prepend(XMAS.prize.tile(gp));
     g.querySelector('.g-label').textContent = gp.label;
     g.querySelector('.g-name').textContent = gp.who || '—';
-    g.querySelector('.g-prize').textContent = gp.name;
+    g.querySelector('.g-prize').textContent = [gp.title || gp.name, gp.price].filter(Boolean).join('  ·  ');
     const ol = $('results-board');
     ol.innerHTML = '';
     const others = list.slice(1);
@@ -385,10 +453,12 @@
     others.forEach((p, i) => {
       const li = document.createElement('li');
       li.style.setProperty('--i', Math.min(i, 30));
-      li.innerHTML = '<i class="bulb"></i><span class="lbl"></span><span class="p"></span><b class="who"></b>';
-      li.firstChild.style.setProperty('--c', BULBS[(i * 7) % BULBS.length]);
+      li.innerHTML = '<span class="lbl"></span><span class="p"></span><b class="who"></b>';
+      li.prepend(XMAS.prize.tile(p));
       li.children[1].textContent = ordinal(p.rank);
-      li.children[2].textContent = p.name;
+      li.children[2].innerHTML = '<span></span><em></em>';
+      li.children[2].children[0].textContent = p.title || p.name;
+      li.children[2].children[1].textContent = p.price || '';
       li.children[3].textContent = p.who || '—';
       ol.append(li);
     });
@@ -407,7 +477,7 @@
 
   function resultsText() {
     if (!state) return '';
-    const lines = byRank().map((p) => `${ordinal(p.rank).padStart(5)} prize — ${p.name}: ${p.who || '(not drawn)'}`);
+    const lines = byRank().map((p) => `${ordinal(p.rank).padStart(5)} prize — ${p.name}${p.price && !p.name.startsWith('$') ? ` (${p.price})` : ''}: ${p.who || '(not drawn)'}`);
     const absent = state.absent.length ? `\nRedrawn because they weren't here: ${state.absent.join(', ')}\n` : '';
     return `Soon Family Christmas Lucky Draw 2026 — Winners${state.rehearsal ? ' (REHEARSAL)' : ''}\n\n${lines.join('\n')}\n${absent}`;
   }
@@ -434,7 +504,7 @@
       };
       XMAS.tree.setTimeScale(XMAS.settings.speed);
       save();
-      openPrizeMode();
+      openPrizeMode(true);
       const ps = roundPrizes();
       announce(`The draw is live. ${ps.map((p) => `${p.label}, ${p.name}`).join('; ')}. Press Space to light the tree.`);
     },
@@ -449,6 +519,7 @@
     },
     openPlayers() {
       mode = 'players';
+      closeLineup(true);
       $('draw').classList.add('players');
       $('draw').classList.remove('rehearsal');
       XMAS.tree.setTimeScale(XMAS.settings.speed);
@@ -464,6 +535,7 @@
       XMAS.audio.unlock();
       if (mode === 'players') { await runPlayers(); return; }
       if (!state) return;
+      if (lineup) { closeLineup(); renderAnnounce(); return; }
       if (state.phase === 'won') nextPrize();
       else await runPrize();
     },
@@ -471,6 +543,7 @@
     skip() {
       if (mode !== 'prize' || !state) return;
       if (!confirm('Skip the suspense and draw every remaining prize instantly?')) return;
+      closeLineup(true);
       XMAS.tree.cancel();
       busy = false;
       let candidates = pool();
@@ -492,6 +565,7 @@
       showResults();
     },
     leave() {
+      closeLineup(true);
       SP('idle', { text: 'The draw is paused. It will carry on shortly.' });
       XMAS.tree.cancel();
       busy = false;

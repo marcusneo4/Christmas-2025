@@ -18,7 +18,9 @@
   const finalsEl = $('finals');
   const SP = (t, d) => { try { if (XMAS.spectate) XMAS.spectate.emit(t, d); } catch (e) { /* spectators must never break the show */ } };
   const beam = $('beam');
-  const tcard = $('title-card');
+  const rv = $('reveal');
+  const stake = $('stake');
+  const pulse = $('pulse');
   const star = $('star');
   const plate = $('winner-plate');
   const closeup = $('closeup');
@@ -392,6 +394,8 @@
 
   function reset() {
     token++;
+    settleIntro();
+    document.querySelectorAll('.flying').forEach((el) => { gsap.killTweensOf(el); el.remove(); });
     sleepers.clear();
     XMAS.audio.stopAll();
     if (sway) { sway.kill(); sway = null; }
@@ -412,7 +416,8 @@
     plate.className = 'winner-plate';
     closeup.className = 'closeup';
     star.classList.remove('lit');
-    gsap.killTweensOf(tcard); gsap.to(tcard, { opacity: 0, duration: 0.3 });
+    gsap.killTweensOf([rv, stake, finalsEl, pulse]); gsap.to(rv, { opacity: 0, duration: 0.3 });
+    gsap.set([stake, pulse], { opacity: 0 }); gsap.set(finalsEl, { scale: 1, opacity: 1 });
     gsap.set(document.getElementById('confetti'), { opacity: 1 });
     order.forEach((L) => {
       gsap.killTweensOf(L);
@@ -612,20 +617,142 @@
   }
 
   /* ---------- Shared acts ---------- */
-  /* Opening title card: what is about to be drawn, over a dark tree. */
-  async function titleCard(o, alive) {
-    let rank = '', name = '';
-    if (o.lines && o.lines.length > 1) { rank = o.lines[0].rank + ' to ' + o.lines[o.lines.length - 1].rank; name = `${o.lines.length} prizes`; }
-    else { const parts = (o.prizeText || '').split(' · '); rank = parts.length > 1 ? parts[0] : ''; name = parts.length > 1 ? parts.slice(1).join(' · ') : parts[0] || ''; }
-    const pe = tcard.querySelector('.tc-prize');
-    pe.textContent = name;
-    tcard.querySelector('.tc-rank').textContent = rank;
-    fitText(pe, 1000, 118, 46);
-    gsap.fromTo(tcard, { opacity: 0, scale: 0.9, filter: 'blur(12px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: reduce.matches ? 0 : 0.9, ease: 'power2.out' });
-    await waitRaw(o.hold || 2000);
+  /* ---------- The unwrapping: how every prize is introduced ---------- */
+  const BOW = '<svg class="bow" viewBox="0 0 200 120"><path d="M100 66C70 4 6-2 4 34c-2 32 60 42 96 32zM100 66c30-62 94-68 96-32 2 32-60 42-96 32z" fill="#f4c552" stroke="#a86d12" stroke-width="3"/><path d="M100 62C78 30 40 18 26 30M100 62c22-32 60-44 74-32" fill="none" stroke="#a86d12" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/><path d="M92 74 66 118l16-5 8 7 16-44zM108 74l26 44-16-5-8 7-16-44z" fill="#dba63a"/><rect x="80" y="44" width="40" height="38" rx="12" fill="#ffdc7d" stroke="#a86d12" stroke-width="3"/></svg>';
+  let pendingIntro = null;   // what still has to happen if the host presses Space before the unwrapping ends
+  function settleIntro() { const f = pendingIntro; pendingIntro = null; if (f) f(); }
+
+  function countUp(el, value, ms) {
+    if (!value) return;
+    const o = { v: 0 };
+    let last = 0;
+    el.textContent = '$0';
+    gsap.to(o, {
+      v: value, duration: ms / 1000, ease: 'power2.out',
+      onUpdate() {
+        el.textContent = XMAS.prize.fmt(Math.round(o.v));
+        const now = performance.now();
+        if (now - last > 62) { last = now; A().count(o.v / value); }
+      },
+      onComplete() { el.textContent = XMAS.prize.fmt(value); }
+    });
+  }
+
+  async function unwrapOne(o, alive, open) {
+    const p = o.prizes[0], grand = o.size === 'grand', quick = o.size === 'quick';
+    rv.className = 'reveal one' + (grand ? ' grand' : '');
+    rv.innerHTML = `<span class="rv-rank"></span><div class="rv-box"><i class="paper l"></i><i class="paper r"></i><i class="rib v"></i><i class="rib h"></i>${BOW}</div><b class="rv-name"></b><span class="rv-price"></span>`;
+    const q = (c) => rv.querySelector(c);
+    const box = q('.rv-box'), name = q('.rv-name'), price = q('.rv-price'), rank = q('.rv-rank');
+    const tile = XMAS.prize.tile(p);
+    box.prepend(tile);
+    rank.textContent = o.rank;
+    name.textContent = p.title || p.name;
+    price.textContent = p.price || '';
+    fitText(name, 1080, 104, 46);
+    gsap.set([name, price], { opacity: 0 });
+    gsap.set(rv, { opacity: 1 });
+    if (reduce.matches) { rv.querySelectorAll('.paper, .rib, .bow').forEach((e) => e.remove()); }
+
+    // it drops in…
+    A().announce();
+    gsap.fromTo(rank, { opacity: 0, letterSpacing: '.6em' }, { opacity: 1, letterSpacing: '.2em', duration: 0.8, ease: 'power3.out' });
+    if (!reduce.matches) {
+      gsap.fromTo(box, { y: -820, rotation: -9 }, { y: 0, rotation: 0, duration: 0.58, ease: 'power2.in' });
+      await waitRaw(580);
+      if (!alive()) return;
+      A().thud(grand ? 1.6 : 1);
+      shake(grand ? 8 : 4, 0.3);
+      gsap.fromTo(box, { scaleX: 1.09, scaleY: 0.88 }, { scaleX: 1, scaleY: 1, duration: 0.7, ease: 'elastic.out(1, .42)' });
+      // …rattles, harder each time…
+      const times = grand ? 3 : quick ? 1 : 2, gap = grand ? 800 : 640;
+      A().drumroll((360 + times * gap) / 1000 / timeScale);
+      await waitRaw(360);
+      for (let i = 0; i < times; i++) {
+        if (!alive()) return;
+        A().rattle();
+        const a = 2.5 + i * 2;
+        gsap.timeline().to(box, { rotation: a, y: -8 - i * 6, duration: 0.07 }).to(box, { rotation: -a, duration: 0.08, repeat: 3, yoyo: true }).to(box, { rotation: 0, y: 0, duration: 0.12 });
+        gsap.fromTo(box, { scale: 1 }, { scale: 1.02 + i * 0.02, duration: gap / 1000, ease: 'power1.in' });
+        await waitRaw(gap);
+      }
+      if (!alive()) return;
+      // …and the paper tears open
+      A().tear();
+      flashOnce(grand ? 0.6 : 0.38);
+      gsap.to(box, { scale: 1, rotation: 0, y: 0, duration: 0.3, overwrite: true });
+      gsap.to(q('.bow'), { y: -330, rotation: 40, scale: 1.25, opacity: 0, duration: 0.75, ease: 'power2.out' });
+      gsap.to(q('.rib.v'), { scaleY: 0, transformOrigin: '50% 0', duration: 0.28, ease: 'power2.in' });
+      gsap.to(q('.rib.h'), { scaleX: 0, duration: 0.24, ease: 'power2.in' });
+      gsap.to(q('.paper.l'), { x: -470, y: 90, rotation: -34, opacity: 0, duration: 0.8, ease: 'power2.out' });
+      gsap.to(q('.paper.r'), { x: 470, y: 60, rotation: 30, opacity: 0, duration: 0.8, ease: 'power2.out' });
+      gsap.fromTo(tile, { scale: 0.72 }, { scale: 1, duration: 0.85, ease: 'back.out(1.9)' });
+      const r = box.getBoundingClientRect();
+      XMAS.fx.burst(r.left + r.width / 2, r.top + r.height / 2, grand ? 170 : 80);
+    }
+    open();
+    gsap.fromTo(name, { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.6, delay: 0.22, ease: 'power3.out' });
+    await waitRaw(620);
     if (!alive()) return;
-    gsap.to(tcard, { opacity: 0, scale: 1.04, filter: 'blur(8px)', duration: reduce.matches ? 0 : 0.7, ease: 'power1.in' });
-    await waitRaw(500);
+    if (p.value) {
+      const ms = grand ? 1500 : quick ? 750 : 1050;
+      gsap.to(price, { opacity: 1, duration: 0.15 });
+      countUp(price, p.value, ms);
+      await waitRaw(ms);
+      if (!alive()) return;
+      A().ching(grand);
+      gsap.fromTo(price, { scale: 1.32 }, { scale: 1, duration: 0.6, ease: 'back.out(2.4)' });
+    }
+    await waitRaw(grand ? 2900 : quick ? 1500 : 2100);
+    if (!alive()) return;
+    // it moves beside the tree, where it stays for the whole round
+    const to = document.querySelector('#prize-tile .ptile');
+    if (to && !reduce.matches) {
+      const st = $('stage').getBoundingClientRect(), k = st.width / 1920;
+      const at = (el) => { const x = el.getBoundingClientRect(); return { left: (x.left - st.left) / k, top: (x.top - st.top) / k, width: x.width / k, height: x.height / k }; };
+      const fly = tile.cloneNode(true);
+      fly.classList.add('flying');
+      Object.assign(fly.style, Object.fromEntries(Object.entries(at(tile)).map(([a, v]) => [a, v + 'px'])));
+      $('draw').append(fly);
+      tile.style.visibility = 'hidden';
+      A().whoosh(0.6);
+      gsap.to(rv, { opacity: 0, duration: 0.45 });
+      gsap.to(fly, { ...at(to), duration: 0.8, ease: 'power3.inOut' });
+      await waitRaw(820);
+      if (alive()) { settleIntro(); fly.remove(); }
+    } else { gsap.to(rv, { opacity: 0, duration: 0.5 }); await waitRaw(400); }
+  }
+
+  async function unwrapMany(o, alive, open) {
+    rv.className = 'reveal many';
+    rv.innerHTML = '<span class="rv-rank"></span><div class="rv-row"></div>';
+    rv.querySelector('.rv-rank').textContent = o.rank;
+    const row = rv.querySelector('.rv-row');
+    o.prizes.forEach((p) => {
+      const d = document.createElement('div');
+      d.append(XMAS.prize.tile(p));
+      const n = document.createElement('b'), c = document.createElement('span');
+      n.textContent = p.title || p.name; c.textContent = p.price || '';
+      d.append(n, c); row.append(d);
+    });
+    gsap.set(row.children, { opacity: 0 });
+    gsap.set(rv, { opacity: 1 });
+    A().announce();
+    A().drumroll(0.9 / timeScale);
+    await waitRaw(900);
+    if (!alive()) return;
+    open();
+    for (let i = 0; i < row.children.length; i++) {
+      gsap.fromTo(row.children[i], { opacity: 0, y: 60, scale: 0.7 }, { opacity: 1, y: 0, scale: 1, duration: reduce.matches ? 0 : 0.65, ease: 'back.out(1.7)' });
+      A().step(i * 2);
+      await waitRaw(420);
+      if (!alive()) return;
+    }
+    A().ching();
+    await waitRaw(2600);
+    if (!alive()) return;
+    gsap.to(rv, { opacity: 0, duration: 0.5 });
+    await waitRaw(450);
   }
 
   /* Between rounds: the winner card, shards and confetti fade away and the tree settles into the dark. */
@@ -642,14 +769,28 @@
     gsap.set([finalsEl, conf], { opacity: 1 });
   }
 
-  /* The prize announcement: the title card on a dimmed tree. Space during it simply starts the round. */
+  /* The prize announcement, on a dimmed tree. Space during it simply starts the round.
+     onOpen: the prize may now be seen (phones too). onSettled: it is in its place beside the tree. */
   async function intro(o) {
     const my = token;
+    const alive = () => my === token;
+    let opened = false;
+    const open = () => { if (!opened) { opened = true; if (o.onOpen) o.onOpen(); } };
+    pendingIntro = () => { open(); if (o.onSettled) o.onSettled(); };
+    gsap.killTweensOf(rv);
     wrap.classList.add('intro');
-    A().whoosh(0.6);
-    await titleCard(o, () => my === token);
-    if (my === token) wrap.classList.remove('intro');
+    await (o.prizes.length > 1 ? unwrapMany : unwrapOne)(o, alive, open);
+    if (!alive()) return;
+    settleIntro();
+    wrap.classList.remove('intro');
   }
+
+  /* The room's edges pulse with the heartbeat, faintly at first and hard in the final two. */
+  XMAS.audio.onBeat = (bpm) => {
+    if (reduce.matches || !wrap.classList.contains('running')) return;
+    const k = Math.max(0, Math.min(1, (bpm / (1 + (timeScale - 1) * 0.3) - 66) / 56));
+    gsap.fromTo(pulse, { opacity: 0.1 + k * 0.75 }, { opacity: 0, duration: 0.62, ease: 'power2.out', overwrite: true });
+  };
 
   /* Final four: a spotlight sweeps slowly over each bauble in random order. It decides nothing. */
   async function sweepFour(list, alive) {
@@ -828,37 +969,46 @@
     if (fromS === null) later(() => { showLabels([], true); }, 300);
   }
 
-  function showPlate({ label, name, prize, lines }) {
+  /* The winner card. The name lands on its own; a beat later the prize pops in beside it. */
+  const forPhones = (p) => (p ? { price: p.price || '', img: XMAS.prize.art(p.title || p.name) } : {});
+  function showPlate({ label, name, prize, item, lines, instant = false }) {
+    const my = token;
     plate.querySelector('.wp-label').textContent = label;
     const nameEl = plate.querySelector('.wp-name');
     const list = plate.querySelector('.wp-list');
-    list.innerHTML = '';
+    const slot = plate.querySelector('.wp-tile');
+    list.innerHTML = ''; slot.innerHTML = '';
+    plate.querySelector('.wp-price').textContent = '';
     if (lines) {
       plate.classList.add('multi');
       nameEl.textContent = '';
       plate.querySelector('.wp-prize').textContent = '';
-      lines.forEach(({ rank, prize: p, who }) => {
+      lines.forEach((l) => {
         const li = document.createElement('li');
         li.innerHTML = '<span class="r"></span><span class="p"></span><b></b>';
-        li.children[0].textContent = rank;
-        li.children[1].textContent = p;
-        li.children[2].textContent = who;
+        li.prepend(XMAS.prize.tile(l.item || { title: l.prize }));
+        li.children[1].textContent = l.rank;
+        li.children[2].textContent = l.prize;
+        li.children[3].textContent = l.who;
         list.append(li);
       });
+      if (lines.length > 3) list.classList.add('tight'); else list.classList.remove('tight');
     } else {
       plate.classList.remove('multi');
+      plate.classList.toggle('has-prize', Boolean(item));
       nameEl.textContent = name;
-      plate.querySelector('.wp-prize').textContent = prize;
-      const pf = plate.querySelector('.wp-photo');
-      const pn = (prize || '').split(' · ').slice(1).join(' · ').trim().toLowerCase();
-      let shot = null;
-      try { shot = pn && (XMAS.store.getPrizePhotos() || {})[pn]; } catch (e) { /* storage unavailable */ }
-      pf.hidden = !shot;
-      if (shot) pf.querySelector('img').src = shot;
-      requestAnimationFrame(() => fitText(nameEl, 1100, 150, 60));
+      plate.querySelector('.wp-prize').textContent = item ? item.title || item.name : prize;
+      if (item) {
+        slot.append(XMAS.prize.tile(item));
+        plate.querySelector('.wp-price').textContent = item.price || '';
+      }
+      requestAnimationFrame(() => fitText(nameEl, item ? 700 : 1100, item ? 138 : 150, 56));
+      if (instant || !item) plate.classList.add('gift');
+      else later(() => { if (my !== token) return; plate.classList.add('gift'); A().ching(true); }, 1250);
     }
     plate.classList.add('show');
-    SP('win', lines ? { label, lines } : { label, name, prize });
+    SP('win', lines ? { label, lines: lines.map((l) => ({ rank: l.rank, prize: l.prize, who: l.who, ...forPhones(l.item) })) }
+      : { label, name, prize: item ? item.name : prize, ...forPhones(item) });
   }
 
   function celebrate(grand) {
@@ -870,6 +1020,9 @@
     XMAS.scene.setDim(0);
     setLook(1, 0.6);
     A().celebrate(grand);
+    A().fanfare(grand);
+    later(() => A().applause(grand ? 6.5 : 3.8), 350);
+    XMAS.fx.clear();                                 // under the flash: no broken glass over the winner's card
     const sr = star.getBoundingClientRect();
     XMAS.fx.burst(sr.left + sr.width / 2, sr.top + sr.height / 2, grand ? 340 : 200);
     if (grand) XMAS.fx.rain(360);
@@ -889,8 +1042,6 @@
     const winner = winners[0];
     const total = pool.length;
     wrap.classList.add('running');
-
-    // ACT 0 — title card
 
     // ACT 1 — power up along the garland
     await powerUp(pool, alive);
@@ -916,7 +1067,7 @@
 
     // ACT 4 — the finalists' lights lift off the tree and cool into glass baubles
     const NUM = { 2: 'Two', 3: 'Three', 4: 'Four' };
-    setStatus(finals.length, finals.length === 1 ? 'only one light left' : `${NUM[finals.length] || finals.length} lights. One prize.`);
+    setStatus(finals.length, finals.length === 1 ? 'only one light left' : `${NUM[finals.length] || finals.length} lights. One ${o.item && /^\$/.test(o.item.name) ? o.item.name + ' prize' : 'prize'}.`);
     camHome(quick ? 0.5 : 1.1);                    // the camera eases out while the lights lift off
     wrap.classList.add('focus');
     setLook(0.25, 1.4);
@@ -986,6 +1137,11 @@
         gsap.to(b.bauble, { scale: 1.3, duration: S(PACE.duelMove / 1000), ease: 'power3.inOut' });
       });
       A().whoosh(0.8);
+      gsap.to(finalsEl, { scale: 1.05, transformOrigin: `${CX}px ${HANG_Y}px`, duration: S(14), ease: 'sine.in' });   // a slow push-in
+      if (o.item) {                                  // what they are both one crack away from
+        stake.innerHTML = ''; stake.append(XMAS.prize.tile(o.item));
+        gsap.fromTo(stake, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: reduce.matches ? 0 : S(0.9), delay: S(0.35), ease: 'back.out(1.6)' });
+      }
       await wait(PACE.duelMove);
       if (!alive()) return false;
       hb(110);
@@ -1016,6 +1172,7 @@
 
       // spotlight: lands on either one, at random. It decides nothing.
       setStatus(2, 'Where will the light stop?');
+      A().riser((3.4 * speed) / timeScale);
       hb(124);
       let pos = rand(2);
       gsap.set(beam, { left: left[pos].x, '--h': left[pos].y + 170 + 'px' });
@@ -1039,6 +1196,7 @@
       A().stopHeartbeat();
       A().stopTension(0.25);
       wrap.classList.add('hush');
+      gsap.to(stake, { opacity: 0, scale: 0.85, duration: 0.5, overwrite: true });
       if (sway) { sway.kill(); sway = null; }
       setStatus(2, '');
       await wait(PACE.hush);
@@ -1080,7 +1238,7 @@
 
     celebrate(false);
     partyLights();
-    showPlate({ label: o.plateLabel || 'Lights the star!', name: winner, prize: o.prizeText || '' });
+    showPlate({ label: o.plateLabel || 'Lights the star!', name: winner, prize: o.prizeText || '', item: o.item });
     setStatus(null, 'We have a winner!');
     later(() => { if (alive()) finalsEl.innerHTML = ''; }, 800);
     await wait(1200);
@@ -1182,7 +1340,7 @@
     if (!alive()) return false;
     later(() => showLabels([], true), 200);
     celebrate(true);
-    showPlate({ label: o.plateLabel || '1st prize winner', name: winner, prize: o.prizeText || '' });
+    showPlate({ label: o.plateLabel || '1st prize winner', name: winner, prize: o.prizeText || '', item: o.item });
     setStatus(null, '1st prize winner!');
     await waitRaw(1400);
     return alive();
@@ -1222,20 +1380,20 @@
   }
 
   /* Instant winner state, used when resuming after a reload. */
-  function showWinner(winners, { plateLabel, prizeText, lines } = {}) {
+  function showWinner(winners, { plateLabel, prizeText, item, lines } = {}) {
     reset();
     star.classList.add('lit');
     wrap.classList.add('celebrate');
     order.forEach((L) => { L.party = true; });
     showLabels([], false);
     if (lines) showPlate({ label: plateLabel, lines: lines.map((l, i) => ({ ...l, who: winners[i] })) });
-    else showPlate({ label: plateLabel, name: winners[0], prize: prizeText });
+    else showPlate({ label: plateLabel, name: winners[0], prize: prizeText, item, instant: true });
     setStatus(null, 'We have a winner!');
   }
 
   XMAS.tree = {
     layout, reset, run, intro, outro, showWinner, setStatus, markWon, unmarkWon, markPicked, clearPicked,
-    cancel: () => { reset(); },
+    cancel: () => { pendingIntro = null; reset(); },
     setTimeScale(x) { timeScale = x; gsap.globalTimeline.timeScale(x); XMAS.audio.setRate && XMAS.audio.setRate(x); },
     get timeScale() { return timeScale; }
   };

@@ -73,7 +73,7 @@
           </div>
           <ol class="prize-edit" id="prize-edit" aria-label="Prizes in rank order, 1st prize first"></ol>
           <label class="sr-only" for="prize-text">Prizes, one per line, 1st prize first</label>
-          <textarea id="prize-text" class="prize-text" spellcheck="false" hidden placeholder="One prize per line. The first line is the 1st prize, the second line the 2nd prize, and so on."></textarea>
+          <textarea id="prize-text" class="prize-text" spellcheck="false" hidden placeholder="One prize per line, 1st prize first. Add the price after a bar:&#10;iPhone 18 Pro | $1,899&#10;&#10;You can also paste the rows straight from Excel."></textarea>
           <div class="panel-foot">
             <button class="btn ghost" id="add-prize" type="button"><svg><use href="#i-plus"/></svg>Add prize</button>
             <button class="btn link" id="reset-prizes" type="button"><svg><use href="#i-reset"/></svg>Restore defaults</button>
@@ -134,6 +134,7 @@
       <aside class="prize-panel" id="prize-panel">
         <p class="prize-label" id="prize-label"></p>
         <h2 class="prize-name" id="prize-name"></h2>
+        <div class="prize-show" id="prize-show" hidden><div class="ps-tile" id="prize-tile"></div><span class="ps-price" id="prize-price"></span></div>
         <div class="status" aria-live="off">
           <span class="status-num" id="status-num"></span>
           <span class="status-text" id="status-text"></span>
@@ -168,14 +169,24 @@
         <div class="beam" id="beam" aria-hidden="true"><i class="cone-w"><i class="cone"></i></i><i class="pool"></i><i class="lamp"></i><i class="mote" style="left:-40px;animation-delay:0s;--dx:14px"></i><i class="mote" style="left:22px;animation-delay:-1.2s;--dx:-10px"></i><i class="mote" style="left:-8px;animation-delay:-2.4s;--dx:8px"></i><i class="mote" style="left:48px;animation-delay:-3.1s;--dx:-16px"></i><i class="mote" style="left:-62px;animation-delay:-3.9s;--dx:20px"></i><i class="mote" style="left:6px;animation-delay:-0.6s;--dx:-6px"></i><i class="mote" style="left:-24px;animation-delay:-4.4s;--dx:12px"></i><i class="mote" style="left:34px;animation-delay:-1.8s;--dx:6px"></i><i class="mote" style="left:-50px;animation-delay:-2.9s;--dx:-8px"></i><i class="mote" style="left:60px;animation-delay:-4.8s;--dx:-20px"></i></div>
         <div class="finals" id="finals"></div>
         <div class="flash" id="flash" aria-hidden="true"></div>
-        <div class="title-card" id="title-card" aria-hidden="true"><span class="tc-kick">Last light standing</span><b class="tc-prize"></b><span class="tc-rank"></span></div>
+        <div class="reveal" id="reveal" aria-hidden="true"></div>
+        <div class="stake" id="stake" aria-hidden="true"></div>
         <div class="winner-plate" id="winner-plate">
-          <span class="wp-label"></span>
-          <b class="wp-name"></b>
-          <span class="wp-prize"></span>
-          <figure class="wp-photo" hidden><img alt=""></figure>
+          <div class="wp-tile"></div>
+          <div class="wp-text">
+            <span class="wp-label"></span>
+            <b class="wp-name"></b>
+            <span class="wp-prize"></span>
+            <span class="wp-price"></span>
+          </div>
           <ol class="wp-list"></ol>
         </div>
+      </div>
+      <div class="pulse" id="pulse" aria-hidden="true"></div>
+      <div class="lineup" id="lineup" hidden>
+        <div class="lu-head"><h2>Tonight's prizes</h2><p><b id="lu-total"></b><span>to be won</span></p></div>
+        <ol class="lu-grid" id="lu-grid"></ol>
+        <p class="lu-cue" id="lu-cue"></p>
       </div>
       <canvas class="snow" id="snow" aria-hidden="true"></canvas>
 
@@ -213,6 +224,7 @@
   <script src="vendor/gsap.min.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/prizes.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/glass.js"></script>

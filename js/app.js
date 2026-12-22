@@ -115,10 +115,11 @@
     const url = URL.createObjectURL(f);
     const img = new Image();
     img.onload = () => {
-      const m = 460, sc = Math.min(1, m / Math.max(img.width, img.height));
+      const m = 640, sc = Math.min(1, m / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
       photosMap[photoFor] = c.toDataURL('image/jpeg', 0.82);
       try { XMAS.store.setPrizePhotos(photosMap); } catch (e) { alert('That photo could not be saved (browser storage is full).'); }
       URL.revokeObjectURL(url);
@@ -151,10 +152,18 @@
       const ball = document.createElement('span');
       ball.className = 'ball';
       const name = document.createElement('input');
-      name.value = p;
+      const parts = XMAS.prize.parse(p);
+      name.value = parts.title;
+      const cost = document.createElement('input');
+      cost.className = 'cost'; cost.value = parts.price; cost.placeholder = '$'; cost.inputMode = 'decimal';
+      cost.setAttribute('aria-label', `${ord(i + 1)} prize price`);
+      const keep = () => { prizes[i] = XMAS.prize.join(name.value, cost.value); savePrizes(); renumber(); renderShow(); validate(); };
+      cost.addEventListener('input', keep);
+      cost.addEventListener('change', () => { cost.value = XMAS.prize.parse(prizes[i]).price; });
+      cost.addEventListener('keydown', (e) => { if (e.key === 'Enter') cost.blur(); });
       name.placeholder = i === 0 ? 'The big one' : 'Prize';
       name.setAttribute('aria-label', `${ord(i + 1)} prize`);
-      name.addEventListener('input', () => { prizes[i] = name.value; savePrizes(); renumber(); validate(); });
+      name.addEventListener('input', () => { keep(); paintPic(); });
       name.addEventListener('keydown', (e) => {
         if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
           e.preventDefault();
@@ -170,7 +179,7 @@
       const rm = document.createElement('button');
       rm.type = 'button';
       rm.className = 'rm';
-      rm.setAttribute('aria-label', `Remove ${ord(i + 1)} prize: ${p}`);
+      rm.setAttribute('aria-label', `Remove ${ord(i + 1)} prize: ${parts.title}`);
       rm.innerHTML = '<svg><use href="#i-x"/></svg>';
       rm.addEventListener('click', () => { prizes.splice(i, 1); savePrizes(); renderPrizes(); });
       li.addEventListener('dragstart', (e) => { dragFrom = i; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); });
@@ -178,24 +187,27 @@
       li.addEventListener('dragover', (e) => { if (dragFrom < 0) return; e.preventDefault(); li.classList.add('over'); });
       li.addEventListener('dragleave', () => li.classList.remove('over'));
       li.addEventListener('drop', (e) => { e.preventDefault(); const from = dragFrom; dragFrom = -1; move(from, i); });
-      const key = (p || '').trim().toLowerCase();
       const pic = document.createElement('button');
       pic.type = 'button';
-      pic.className = 'pic';
-      const has = key && photosMap[key];
-      pic.title = has ? 'Change or remove the photo for this prize' : 'Add a photo for this prize';
-      pic.setAttribute('aria-label', pic.title);
-      if (has) { pic.classList.add('has'); pic.style.backgroundImage = `url(${photosMap[key]})`; }
-      else pic.innerHTML = '<svg><use href="#i-photo"/></svg>';
+      const photoKey = () => name.value.trim().toLowerCase();
+      function paintPic() {
+        const k = photoKey(), has = Boolean(k && photosMap[k]);
+        pic.className = 'pic' + (has ? ' has' : k ? ' stock' : '');
+        pic.title = has ? 'Change or remove your photo for this prize' : 'Use your own photo for this prize';
+        pic.setAttribute('aria-label', pic.title);
+        pic.style.backgroundImage = k ? `url("${has ? photosMap[k] : XMAS.prize.art(name.value)}")` : '';
+        pic.innerHTML = k ? '' : '<svg><use href="#i-photo"/></svg>';
+      }
+      paintPic();
       pic.addEventListener('click', () => {
-        const k = (prizes[i] || '').trim().toLowerCase();
+        const k = photoKey();
         if (!k) { name.focus(); return; }
         if (photosMap[k]) {
           if (confirm('Remove this prize photo? (Cancel to pick a different one)')) { delete photosMap[k]; XMAS.store.setPrizePhotos(photosMap); renderPrizes(); return; }
         }
         pickPhoto(k);
       });
-      li.append(grip, ball, name, pic, rm);
+      li.append(grip, ball, pic, name, cost, rm);
       prizeList.append(li);
     });
     renumber();
@@ -213,7 +225,7 @@
     let r = 0;
     [...prizeList.children].forEach((li, i) => {
       const ball = li.querySelector('.ball');
-      if (prizes[i] && prizes[i].trim()) { r++; ball.textContent = ord(r); ball.classList.toggle('first', r === 1); }
+      if (XMAS.prize.parse(prizes[i]).title) { r++; ball.textContent = ord(r); ball.classList.toggle('first', r === 1); }
       else { ball.textContent = '—'; ball.classList.remove('first'); }
     });
   }
@@ -231,7 +243,7 @@
   $('view-list').addEventListener('click', () => setView('list'));
   $('view-paste').addEventListener('click', () => setView('paste'));
   prizeText.addEventListener('input', () => {
-    prizes = prizeText.value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    prizes = prizeText.value.split(/\r?\n/).filter((x) => x.trim() && !XMAS.prize.isHeading(x)).map((x) => { const q = XMAS.prize.parse(x); return XMAS.prize.join(q.title, q.price); });
     savePrizes();
     renderShow();
     validate();
@@ -256,8 +268,9 @@
     show.fullTop = Math.min(Math.max(1, show.fullTop), max);
     $('full-count').textContent = show.fullTop;
     ['quick', 'batch3', 'batch5'].forEach((m) => $('rest-' + m).setAttribute('aria-checked', String(show.rest === m)));
-    const n = prizes.filter((p) => p.trim()).length;
-    $('prize-meta').textContent = n ? `${n} prize${n === 1 ? '' : 's'} · drawn from the ${ord(n)} up to the 1st` : '';
+    const n = usablePrizes().length;
+    const worth = usablePrizes().reduce((a, p) => a + XMAS.prize.parse(p).value, 0);
+    $('prize-meta').textContent = n ? `${n} prize${n === 1 ? '' : 's'} · drawn from the ${ord(n)} up to the 1st${worth ? ` · ${XMAS.prize.fmt(worth)} in all` : ''}` : '';
     XMAS.store.setShow(show);
   }
   $('full-minus').addEventListener('click', () => { show.fullTop--; renderShow(); validate(); });
@@ -269,7 +282,7 @@
   renderMotion();
 
   /* ---- Setup: actions ---- */
-  function usablePrizes() { return prizes.map((p) => p.trim()).filter(Boolean); }
+  function usablePrizes() { return prizes.map((p) => p.trim()).filter((p) => XMAS.prize.parse(p).title); }
 
   function validate() {
     const live = $('go-live');

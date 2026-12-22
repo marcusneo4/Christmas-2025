@@ -24,12 +24,13 @@ The screen is laid out at 1920×1080 and scales to fit any window. Press F11 for
 ## On the night
 
 1. **Setup:** check the names (the family list is pre-filled; paste or upload up to 150) and the prizes.
-   - **Prizes are in rank order: the top row is the 1st prize.** Labels (1st, 2nd, 3rd…) fill in automatically. Drag the grip to reorder (or Alt+↑/↓), Enter adds a row, or use **Paste** to type the whole list, one prize per line.
+   - **Prizes are in rank order: the top row is the 1st prize.** Labels (1st, 2nd, 3rd…) fill in automatically. Drag the grip to reorder (or Alt+↑/↓), Enter adds a row, or use **Paste** to type the whole list, one prize per line. Each row has a name and a price; in Paste the format is `iPhone 18 Pro 256GB | $1,899`, and rows copied straight from Excel work too.
    - The draw counts **up from the last prize to the 1st**, so the 1st prize is always the finale. The number of rounds follows the list.
    - **Full show for the top N** prizes (default 5). **The rest**: *Quick* (a short show each), *3 at once* or *5 at once* (one round draws several prizes; the last lights standing win, lowest prize first).
    - The line under the start button shows prizes, names, rounds and an estimated running time.
 2. **Rehearse (optional):** *With my list* or *With 150 test names* runs the whole show without saving anything; press **F** to fast-forward ×4.
-3. **Start the lucky draw:** each round's prize is announced first. Press **Space** to light the tree, then **Space** again for the next round.
+3. **Start the lucky draw:** the opening line-up shows every prize and the total. **Space** starts the first round, where the prize is unwrapped: a present drops in, rattles and tears open, then the price counts up. Pressing Space early skips straight to the lights.
+   Each round's prize is announced first. Press **Space** to light the tree, then **Space** again for the next round.
 4. **Not here?** After a round, **Not here? Redraw** (or **R**) marks the winner as absent and redraws that prize. For batch rounds you choose which winner. Absent people are skipped for the rest of the night.
 5. **Results:** after the 1st prize, the full winners board appears. Download it as a text file.
 
@@ -63,6 +64,8 @@ js/audio.js       synthesized soundscape: heartbeat, bells, sleigh bells, power-
 js/fx.js          confetti, glass shards, chips and glitter
 js/glass.js       crack engine: impact, radial cracks, spider-web rings, shard cells
 js/scene.js       painted fir tree, spiral garland, drifting bokeh, falling snow (canvas)
+js/prizes.js      prize names, prices and pictures (which picture goes with which name)
+prizes/           product pictures
 js/tree.js        the show: canvas lights, waves, roll-call, crack duel, spotlight, 1st-prize finale
 js/draw.js        rounds, batch rounds, redraws, rehearsal, results
 js/draw.js        prize rounds, game-player picks, results
@@ -81,7 +84,7 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 ## Look and photos
 
 - Photos: copy pictures into the `photos` folder and list them in `photos/photos.js` (instructions inside). Until then, drawn placeholders are used. Polaroids drift in and out around the tree during the draw (and pause for the final four and the reveal), and form a soft collage behind the results.
-- Prize photos: in setup, the small photo button on each prize row adds an optional picture that shows on that prize's winner card.
+- Prize pictures: known products get a picture from `prizes/` by name (see `ART` in `js/prizes.js`), cash gets a red packet, anything else a gift box. In setup, the small photo button on each prize row adds an optional picture that shows on that prize's winner card.
 - The tree has no ornaments (only the cracking baubles in the finale), a faceted star, wrapped presents, and snow on the branches, ground and in the air.
 - Lights are re-spread only for the first two cuts; after that they stay put. Cuts are quicker, and each round opens with a title card and (final four) a spotlight sweep.
 
@@ -110,6 +113,7 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 
 - Measured at x1 (Space to winner): quick round about 33s, full round about 60s, 1st prize about 85s. Every timed beat lives in one `PACE` table at the top of the cut-down code in `js/tree.js`.
 - Cut-downs start brisk and slow down near the end. In full shows each of the last four lights gets a spotlit close-up; quick shows get a spotlight sweep over the tree. The lights then lift off into baubles and the spotlight goes straight to the cracks.
-- Between prizes the winner card, shards and confetti fade, then the title card shows on a dimmed tree while the prize is announced. Space lights the tree straight away.
+- Between prizes the winner card, shards and confetti fade, then the next prize is unwrapped over a dimmed tree.
+- In the final two the prize hangs between the baubles, the edges of the screen pulse red with the heartbeat, and the winner's name lands a beat before the prize and price. Space lights the tree straight away.
 - The show always runs with full animation, even if the computer has animations turned off. Setup has a Motion switch (Full / Reduced) if calmer movement is needed.
 - The phone QR card is big between rounds and shrinks to the corner while the draw runs.
