@@ -471,7 +471,7 @@ textarea::placeholder { color: var(--dim); }
 .lu-grid li { position: relative; width: var(--w, 260px); text-align: center; }
 .lu-grid .ptile { width: 100%; }
 .lu-grid i { position: absolute; left: -10px; top: -10px; padding: 5px 14px 6px; border-radius: 20px; font: 900 26px/1 var(--display); color: #1d1405; background: var(--gold); box-shadow: 0 6px 16px rgba(0, 0, 0, .45); }
-.lu-grid b { display: block; margin-top: 12px; font: 800 24px/1 var(--display); color: var(--ink); white-space: nowrap; }
+.lu-grid b { display: block; margin-top: 12px; font: 800 24px/1 var(--display); color: var(--ink); text-wrap: balance; }
 .lu-grid span { display: block; margin-top: 3px; font: 900 38px/1 var(--display); color: var(--gold); }
 .lu-grid .first .ptile { box-shadow: 0 16px 40px rgba(0, 0, 0, .5), 0 0 0 5px var(--gold), 0 0 80px rgba(255, 205, 100, .6); }
 .lu-cue { position: absolute; right: 56px; bottom: 60px; width: 290px; font: 700 26px/1.4 var(--text); color: var(--ink); text-align: center; }
@@ -580,3 +580,9 @@ html.reduce-motion .prize-panel.drum .prize-label, html.reduce-motion .prize-pan
 html.reduce-motion .winner-plate:not(.multi)::before, html.reduce-motion .winner-plate:not(.multi)::after { animation: none; }
 html.reduce-motion .winner-plate.show { animation: none; opacity: 1; transform: translate(-50%, -50%); }
 html.reduce-motion .wp-tile, html.reduce-motion .wp-tile .ptile, html.reduce-motion .has-prize .wp-prize, html.reduce-motion .has-prize .wp-price { transition: none !important; }
+
+/* real notes, cascaded */
+.ptile .cash { position: absolute; inset: 3%; }
+.ptile .cash img { position: absolute; inset: auto; height: auto; object-fit: fill; mix-blend-mode: normal; border-radius: 2px; box-shadow: 0 1px 5px rgba(40, 20, 0, .42); }
+.prize-edit .pic { overflow: hidden; padding: 0; }
+.prize-edit .pic .ptile { width: 100%; border-radius: 0; box-shadow: none; }

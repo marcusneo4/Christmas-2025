@@ -12,7 +12,7 @@
 
 The same tree also picks players for party games.
 
-**Live:** https://marcusneo4.github.io/Christmas-2025/
+**Live:** https://marcusneo4.github.io/Christmas-2026/
 
 ## Running it
 
@@ -84,7 +84,7 @@ vendor/gsap.min.js  GSAP 3.13 animation library (local copy, works offline)
 ## Look and photos
 
 - Photos: copy pictures into the `photos` folder and list them in `photos/photos.js` (instructions inside). Until then, drawn placeholders are used. Polaroids drift in and out around the tree during the draw (and pause for the final four and the reveal), and form a soft collage behind the results.
-- Prize pictures: known products get a picture from `prizes/` by name (see `ART` in `js/prizes.js`), cash gets a red packet, anything else a gift box. In setup, the small photo button on each prize row adds an optional picture that shows on that prize's winner card.
+- Prize pictures: known products get a picture from `prizes/` by name (see `ART` in `js/prizes.js`), cash shows real notes adding up to the amount (`js/cash.js`), anything else a present. In setup, the small photo button on each prize row adds an optional picture that shows on that prize's winner card.
 - The tree has no ornaments (only the cracking baubles in the finale), a faceted star, wrapped presents, and snow on the branches, ground and in the air.
 - Lights are re-spread only for the first two cuts; after that they stay put. Cuts are quicker, and each round opens with a title card and (final four) a spotlight sweep.
 

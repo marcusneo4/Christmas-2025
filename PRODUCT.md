@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Static HTML/CSS/vanilla JS (plain script files, no ES modules and no build step, so it also works when index.html is opened directly), deployed on GitHub Pages at https://marcusneo4.github.io/Christmas-2025/. Chosen to stay zero-build so it can also run by opening `index.html` or `START_SERVER.bat`.
+Static HTML/CSS/vanilla JS (plain script files, no ES modules and no build step, so it also works when index.html is opened directly), deployed on GitHub Pages at https://marcusneo4.github.io/Christmas-2026/. Chosen to stay zero-build so it can also run by opening `index.html` or `START_SERVER.bat`.
 
 ## Users
 

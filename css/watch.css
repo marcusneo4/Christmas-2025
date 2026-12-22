@@ -182,3 +182,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 }
 
 .res .p { white-space: normal !important; overflow: visible !important; overflow-wrap: anywhere; line-height: 1.25; }
+
+/* real notes, cascaded */
+.ptile .cash { position: absolute; inset: 3%; }
+.ptile .cash img { position: absolute; inset: auto; height: auto; object-fit: fill; mix-blend-mode: normal; border-radius: 2px; box-shadow: 0 1px 5px rgba(40, 20, 0, .42); }
+.ptile.money > img { display: none; }

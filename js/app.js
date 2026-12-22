@@ -157,7 +157,7 @@
       const cost = document.createElement('input');
       cost.className = 'cost'; cost.value = parts.price; cost.placeholder = '$'; cost.inputMode = 'decimal';
       cost.setAttribute('aria-label', `${ord(i + 1)} prize price`);
-      const keep = () => { prizes[i] = XMAS.prize.join(name.value, cost.value); savePrizes(); renumber(); renderShow(); validate(); };
+      const keep = () => { prizes[i] = XMAS.prize.join(name.value, cost.value); savePrizes(); renumber(); renderShow(); validate(); if (XMAS.prize.isCash(name.value)) paintPic(); };
       cost.addEventListener('input', keep);
       cost.addEventListener('change', () => { cost.value = XMAS.prize.parse(prizes[i]).price; });
       cost.addEventListener('keydown', (e) => { if (e.key === 'Enter') cost.blur(); });
@@ -195,8 +195,8 @@
         pic.className = 'pic' + (has ? ' has' : k ? ' stock' : '');
         pic.title = has ? 'Change or remove your photo for this prize' : 'Use your own photo for this prize';
         pic.setAttribute('aria-label', pic.title);
-        pic.style.backgroundImage = k ? `url("${has ? photosMap[k] : XMAS.prize.art(name.value)}")` : '';
         pic.innerHTML = k ? '' : '<svg><use href="#i-photo"/></svg>';
+        if (k) pic.append(XMAS.prize.tile({ title: name.value, price: cost.value }));
       }
       paintPic();
       pic.addEventListener('click', () => {

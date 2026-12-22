@@ -300,8 +300,13 @@
 
   /* ---------------- reveal and results ---------------- */
   /* A prize picture from the TV. Only the pictures that come with the site are ever loaded. */
-  function setTile(id, src) {
-    const f = $(id), ok = /^prizes\/[\w-]+\.(jpg|svg)$/.test(src || '');
+  function setTile(id, src, price) {
+    const f = $(id), cash = src === 'cash' && XMAS.cash, amount = cash ? Number(String(price || '').replace(/[^\d.]/g, '')) || 0 : null;
+    const old = f.querySelector('.cash');
+    f.classList.toggle('money', Boolean(cash));
+    if (old && old.dataset.v !== String(amount)) old.remove();
+    if (cash) { f.hidden = false; if (!f.querySelector('.cash')) { const c = XMAS.cash.picture(amount); c.dataset.v = amount; f.append(c); } return; }
+    const ok = /^prizes\/[\w-]+\.(jpg|svg)$/.test(src || '');
     f.hidden = !ok;
     if (ok && f.firstElementChild.getAttribute('src') !== src) f.firstElementChild.src = src;
   }
@@ -314,7 +319,7 @@
     $('win-label').textContent = d.label || '';
     $('win-name').textContent = d.name || '';
     $('win-prize').textContent = priced(d.prize || '', d.price);
-    setTile('win-tile', multi ? '' : d.img);
+    setTile('win-tile', multi ? '' : d.img, d.price);
     const ul = $('win-list'); ul.innerHTML = '';
     (d.lines || []).forEach((l) => { const li = document.createElement('li'); li.innerHTML = '<span class="r"></span><b class="w"></b>'; li.children[0].textContent = `${l.rank} · ${l.prize}`; li.children[1].textContent = l.who; ul.appendChild(li); });
     const mine = !!me && (d.name === me || (d.lines || []).some((l) => l.who === me));
@@ -340,7 +345,7 @@
     app.dataset.view = live ? 'live' : S.screen === 'results' ? 'results' : 'wait';
     app.dataset.mode = live ? S.mode : 'lights';
     $('badge').hidden = !(S.rehearsal && S.screen !== 'wait');
-    if (S.prize) { $('p-label').textContent = S.prize.label || ''; $('p-name').textContent = S.prize.name || ''; $('p-price').textContent = S.prize.price || ''; setTile('p-tile', S.prize.img); }
+    if (S.prize) { $('p-label').textContent = S.prize.label || ''; $('p-name').textContent = S.prize.name || ''; $('p-price').textContent = S.prize.price || ''; setTile('p-tile', S.prize.img, S.prize.price); }
     $('txt').textContent = S.text || '';
     if (!(S.on && S.mode === 'lights')) $('num').textContent = S.num === null ? '' : S.num;
     syncDots(instant);
