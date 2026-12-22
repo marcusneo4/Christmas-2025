@@ -8,16 +8,19 @@
   S.sid = Math.random().toString(36).slice(2, 10);   // a new id each time the TV page loads, so phones can tell sessions apart
   let relay = null, snapTimer = null;
 
-  const base = /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname.replace(/[^/]*$/, '') + 'watch.html' : cfg.watchUrl;
-  const link = `${base}?c=${cfg.code}`;
+  let base = /\.github\.io$/.test(location.hostname) ? location.origin + location.pathname.replace(/[^/]*$/, '') + 'watch.html' : cfg.watchUrl;
   const join = document.getElementById('join');
     const wrap = document.getElementById('tree-wrap');
 
-  if (join) {
-    try { join.querySelector('.join-qr').innerHTML = XMAS.qr.svg(link, { quiet: 3 }); } catch (e) { join.hidden = true; }
+  function paintJoin() {
+    if (!join) return;
+    try { join.querySelector('.join-qr').innerHTML = XMAS.qr.svg(`${base}?c=${cfg.code}`, { quiet: 3 }); } catch (e) { join.hidden = true; }
     join.querySelector('.join-code').textContent = cfg.code;
     join.querySelector('.join-url').textContent = base.replace(/^https?:\/\//, '');
   }
+  paintJoin();
+  /* Not running from the website itself: point phones at the 2026 address as soon as it exists. */
+  if (cfg.watchUrlNew && base === cfg.watchUrl && !/\.github\.io$/.test(location.hostname)) fetch(cfg.watchUrlNew, { cache: 'no-store' }).then((r) => { if (r.ok) { base = cfg.watchUrlNew; paintJoin(); } }).catch(() => {});
   const setDot = (on) => { if (join) join.classList.toggle('online', on); };
 
   function sendSnap() { if (relay) relay.send('snap', S); }

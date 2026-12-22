@@ -12,7 +12,7 @@
 
 The same tree also picks players for party games.
 
-**Live:** https://marcusneo4.github.io/Christmas-2026/
+**Live:** https://marcusneo4.github.io/Christmas-2025/
 
 ## Running it
 
