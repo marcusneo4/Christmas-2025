@@ -8,7 +8,7 @@
     } catch { return fallback; }
   };
   const write = (k, v) => {
-    try { localStorage.setItem(`${KEY}.${k}`, JSON.stringify(v)); } catch { /* storage full or blocked: run in memory */ }
+    try { localStorage.setItem(`${KEY}.${k}`, JSON.stringify(v)); return true; } catch { return false; /* storage full or blocked: run in memory */ }
   };
   const remove = (k) => { try { localStorage.removeItem(`${KEY}.${k}`); } catch { /* ignore */ } };
 

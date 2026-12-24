@@ -167,7 +167,8 @@
   let mineKey = '';
   function mineState(now) {
     if (!me || S.screen === 'wait') return null;
-    const won = S.winners.find((w) => w.who === me) || (S.mode === 'win' && S.win && ((S.win.name === me && { prize: S.win.prize }) || (S.win.lines || []).find((l) => l.who === me)));
+    const game = S.prize && S.prize.label === 'Game time';
+    const won = !game && (S.winners.find((w) => w.who === me) || (S.mode === 'win' && S.win && ((S.win.name === me && { prize: S.win.prize }) || (S.win.lines || []).find((l) => l.who === me))));
     if (won) return { k: 'won', t: `That's you! You won ${(won.prize || '').replace(/^.*? · /, '') || 'a prize'}` };
     if (S.screen === 'results') return null;
     if (S.mode !== 'lights') {
@@ -361,6 +362,7 @@
 
   function onSnap(p) {
     if (!p || typeof p !== 'object') return;
+    if (got && p.sid === S.sid && p.seq === S.seq) return;    // nothing new: don't redraw (baubles would flicker)
     const first = !got; got = true;
     S = Object.assign(XMAS.spec.blank(), p);
     buildDots(true); chipMap.clear(); $('chips').innerHTML = '';

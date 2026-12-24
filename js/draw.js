@@ -48,6 +48,8 @@
   let mode = 'prize'; // or 'players'
   let lineup = false; // the opening line-up of every prize is on screen
   const players = { picked: [] };
+  let holdUntil = 0;       // a double press just after a reveal is ignored
+  const hold = () => { holdUntil = performance.now() + 1200; };
 
   const save = () => { if (state && !state.rehearsal) XMAS.store.setDraw(state); };
   const round = () => state.rounds[state.round];
@@ -472,6 +474,7 @@
     }
     const winner = candidates[XMAS.random.randomInt(candidates.length)];
     setCue('<span class="watch">Watch the tree…</span>');
+    SP('round', { names: candidates, prize: { label: 'Game time', name: "Who's playing next?" } });   // phones follow the game picks too
     const done = await XMAS.tree.run({ pool: candidates, winners: [winner], mode: 'quick', plateLabel: "You're up!", prizeText: `Player ${players.picked.length + 1}` });
     if (done) {
       players.picked.push(winner);
@@ -590,13 +593,13 @@
       renderPlayers();
     },
     async next() {
-      if (busy) return;
+      if (busy || performance.now() < holdUntil) return;
       XMAS.audio.unlock();
       if (mode === 'players') { await runPlayers(); return; }
       if (!state) return;
-      if (lineup) { closeLineup(); renderAnnounce(); return; }
+      if (lineup) { closeLineup(); renderAnnounce(); hold(); return; }
       if (state.phase === 'won') nextPrize();
-      else await runPrize();
+      else { await runPrize(); hold(); }
     },
     redraw: openRedraw,
     skip() {
@@ -632,6 +635,7 @@
       if (state && state.phase === 'running') { state.phase = 'announce'; save(); }
     },
     reopenResults() { if (state) showResults(); },
+    backToLast() { if (state && mode === 'prize' && !busy) openPrizeMode(); },
     resultsText,
     /* Forget the current draw. A rehearsal never touches the saved real draw. */
     clear(force = false) {

@@ -191,3 +191,20 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .ptile .cash { position: absolute; inset: 3%; }
 .ptile .cash img { position: absolute; inset: auto; height: auto; object-fit: fill; mix-blend-mode: normal; border-radius: 2px; box-shadow: 0 1px 5px rgba(40, 20, 0, .42); }
 .ptile.money > img { display: none; }
+
+/* The tree fits whatever room is left; a phone on its side gets two columns. */
+.stage{min-height:200px}#tree{position:absolute;inset:0;margin:0 auto}
+@media (orientation:landscape) and (max-height:500px){
+ #app{padding-bottom:0}.bar{padding-top:6px;padding-bottom:4px}
+ .v{padding-bottom:56px}
+ #app[data-view="live"] #v-live{display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:12px;align-content:start}
+ .v-live>.prize,.v-live>.count,.v-live>.mine,.v-live>.chips{grid-column:1}
+ .v-live>.chips{max-height:28dvh;overflow:auto}
+ .v-live>.stage{grid-column:2;grid-row:1/5;height:calc(100dvh - 48px);min-height:0;max-height:none;margin:0}
+ .v-live .baubles{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none}
+ .v-live .baubles.two{grid-template-columns:1fr 1fr}
+ .dock{right:auto;width:45%;padding-top:4px}.find{height:42px}
+ .wait-bulb{display:none}.wait-in{gap:8px}.wait-in h1{font-size:28px}
+ .win{padding:8px}.win-card{padding:12px;gap:4px;max-height:96dvh;overflow:auto}
+ .win-card .ptile{width:28dvh}.win-name{font-size:48px}.win-list{gap:2px}.win-list .w{font-size:22px}
+}

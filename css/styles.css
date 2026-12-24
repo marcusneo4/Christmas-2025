@@ -242,7 +242,7 @@ textarea::placeholder { color: var(--dim); }
 .log-list li { display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 6px 0; font: 600 18px var(--text); }
 .log-list li i { font: 900 22px var(--display); font-style: normal; color: var(--gold); }
 .log-list li b { font-weight: 800; font-size: 20px; overflow-wrap: anywhere; }
-.log-list li span { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-list li span { color: var(--ink-2); line-height: 1.25; }
 
 /* ---------- DRAW ---------- */
 .prize-panel { position: absolute; left: 64px; top: 140px; width: 520px; bottom: 90px; display: flex; flex-direction: column; z-index: 3; }
@@ -349,7 +349,7 @@ textarea::placeholder { color: var(--dim); }
 .join-qr svg { display: block; width: 100%; height: auto; border-radius: 10px; }
 .join-t { margin-top: 10px; font: 800 17px var(--text); letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
 .join-code { font: 900 72px/1 var(--display); letter-spacing: .08em; color: var(--ink); padding-left: .08em; }
-.join-url { font: 600 13px var(--text); color: var(--dim); word-break: break-all; }
+.join-url { font: 600 11px var(--text); letter-spacing: -.01em; color: var(--dim); word-break: break-all; }
 .join-dot { position: absolute; right: 9px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: #d9534f; box-shadow: 0 0 0 2px rgba(0, 0, 0, .5); }
 .join.online .join-dot { background: #5ee08a; box-shadow: 0 0 10px #5ee08a, 0 0 0 2px rgba(0, 0, 0, .5); }
 
@@ -636,3 +636,6 @@ html.reduce-motion .wp-tile, html.reduce-motion .wp-tile .ptile, html.reduce-mot
 .ptile .cash img { position: absolute; inset: auto; height: auto; object-fit: fill; mix-blend-mode: normal; border-radius: 2px; box-shadow: 0 1px 5px rgba(40, 20, 0, .42); }
 .prize-edit .pic { overflow: hidden; padding: 0; }
 .prize-edit .pic .ptile { width: 100%; border-radius: 0; box-shadow: none; }
+
+#draw .photo-layer { z-index: 0; }                       /* photos drift behind the tree, never over names */
+.winner-plate.has-prize .wp-prize { margin-top: 16px; }   /* room for g and J */

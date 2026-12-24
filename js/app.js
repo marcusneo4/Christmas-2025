@@ -121,7 +121,7 @@
       const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
       g.drawImage(img, 0, 0, c.width, c.height);
       photosMap[photoFor] = c.toDataURL('image/jpeg', 0.82);
-      try { XMAS.store.setPrizePhotos(photosMap); } catch (e) { alert('That photo could not be saved (browser storage is full).'); }
+      if (!XMAS.store.setPrizePhotos(photosMap)) alert('That photo could not be saved (browser storage is full).');
       URL.revokeObjectURL(url);
       renderPrizes();
     };
@@ -266,16 +266,16 @@
   /* ---- Setup: which prizes get the full show ---- */
   function renderShow() {
     const max = Math.max(1, prizes.length);
-    show.fullTop = Math.min(Math.max(1, show.fullTop), max);
-    $('full-count').textContent = show.fullTop;
+    show.fullTop = Math.max(1, show.fullTop);
+    $('full-count').textContent = Math.min(show.fullTop, max);      // shown only: a short list while editing must not overwrite the setting
     ['quick', 'batch3', 'batch5'].forEach((m) => $('rest-' + m).setAttribute('aria-checked', String(show.rest === m)));
     const n = usablePrizes().length;
     const worth = usablePrizes().reduce((a, p) => a + XMAS.prize.parse(p).value, 0);
     $('prize-meta').textContent = n ? `${n} prize${n === 1 ? '' : 's'} · drawn from the ${ord(n)} up to the 1st${worth ? ` · ${XMAS.prize.fmt(worth)} in all` : ''}` : '';
     XMAS.store.setShow(show);
   }
-  $('full-minus').addEventListener('click', () => { show.fullTop--; renderShow(); validate(); });
-  $('full-plus').addEventListener('click', () => { show.fullTop++; renderShow(); validate(); });
+  $('full-minus').addEventListener('click', () => { show.fullTop = Math.max(1, Math.min(show.fullTop, prizes.length || 1) - 1); renderShow(); validate(); });
+  $('full-plus').addEventListener('click', () => { show.fullTop = Math.min(prizes.length || 1, show.fullTop + 1); renderShow(); validate(); });
   ['quick', 'batch3', 'batch5'].forEach((m) => $('rest-' + m).addEventListener('click', () => { show.rest = m; renderShow(); validate(); }));
   function renderMotion() { const r = XMAS.motion.reduce; $('motion-full').setAttribute('aria-checked', String(!r)); $('motion-reduced').setAttribute('aria-checked', String(r)); }
   $('motion-full').addEventListener('click', () => { XMAS.store.setReduceMotion(false); renderMotion(); });
@@ -493,6 +493,7 @@
   document.addEventListener('keydown', (e) => {
     const typing = e.target instanceof Element && e.target.closest('input, textarea');
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.repeat) { if (current === 'draw' || current === 'results') e.preventDefault(); return; }   // a held key or sticky clicker must not run ahead
     const k = e.key;
     if (k === 'm' || k === 'M') { toggleSound(); return; }
     if (current === 'draw') {
@@ -505,12 +506,13 @@
       else if (k >= '1' && k <= '4') applySpeed(SPEEDS[Number(k) - 1]);
       else if (k === 'Escape') {
         const rehearsing = XMAS.draw.state && XMAS.draw.state.rehearsal;
-        if (XMAS.draw.busy && !rehearsing && XMAS.draw.mode === 'prize' && !confirm('Stop this round and go back to setup? This prize will be drawn again from the start.')) return;
+        if (XMAS.draw.busy && !rehearsing && XMAS.draw.mode === 'prize' && !confirm('Stop this round and go back to setup? Resume draw brings you back to this prize.')) return;
         XMAS.draw.leave();
         goSetup();
       }
     } else if (current === 'results') {
       if (k === 'Escape') goSetup();
+      else if (k === 'r' || k === 'R') XMAS.draw.backToLast();   // someone was absent: back to the last winner card to redraw
     }
   });
 
