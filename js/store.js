@@ -70,6 +70,11 @@
     /* Optional photo per prize, keyed by prize name so reordering never loses it. */
     getPrizePhotos: () => read('prizephotos', {}),
     setPrizePhotos: (m) => write('prizephotos', m),
+    getHelpers: () => read('helpers', []),
+    setHelpers: (list) => write('helpers', list),
+    /* Completed real draws, so last year's winners can be given a smaller chance. */
+    getWinLog: () => { const l = read('winlog', []); return Array.isArray(l) ? l.filter((r) => r && r.id && r.year && Array.isArray(r.winners)) : []; },
+    setWinLog: (l) => write('winlog', l),
     getSpeed: () => read('speed', 1),
     setSpeed: (v) => write('speed', v),
     getShow: () => read('show', { fullTop: 5, rest: 'quick' }),

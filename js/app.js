@@ -292,6 +292,7 @@
     let ok = '';
     if (!usable.length) msg = 'Add at least one prize to start the draw.';
     else if (names.length < usable.length) msg = `Need at least ${usable.length} names for ${usable.length} prizes. You have ${names.length}.`;
+    else if (names.length - helperCount() < usable.length) msg = `Not enough names for ${usable.length} prizes. Untick some helpers.`;
     else {
       const est = XMAS.draw.estimate(usable, show, XMAS.settings.speed);
       ok = `${usable.length} prizes · ${names.length} names · ${est.rounds} rounds · about ${est.minutes} min`;
@@ -303,6 +304,117 @@
     $('rehearse-test').disabled = !usable.length || usable.length > 150;
     $('go-players').disabled = names.length < 2;
   }
+
+  /* ---- Setup: helpers ---- */
+  const helpersBox = $('helpers');
+  let helpers = new Set(XMAS.store.getHelpers());
+  function helperCount() { return names.filter((n) => helpers.has(n.toLowerCase())).length; }
+  function filterHelpers() {
+    const q = $('helpers-find').value.trim().toLowerCase();
+    let any = false;
+    [...$('helpers-list').children].forEach((li) => { li.hidden = !li.dataset.k.includes(q); any = any || !li.hidden; });
+    $('helpers-none').hidden = any;
+  }
+  function renderHelpers() {
+    const ul = $('helpers-list');
+    ul.innerHTML = '';
+    names.slice().sort((a, b) => a.localeCompare(b)).forEach((n) => {
+      const k = n.toLowerCase();
+      const li = document.createElement('li');
+      li.dataset.k = k;
+      const label = document.createElement('label');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = helpers.has(k);
+      const span = document.createElement('span');
+      span.textContent = n;
+      span.title = n;
+      box.addEventListener('change', () => {
+        if (box.checked) helpers.add(k); else helpers.delete(k);
+        XMAS.store.setHelpers([...helpers]);
+        validate();
+      });
+      label.append(box, span);
+      li.append(label);
+      ul.append(li);
+    });
+    filterHelpers();
+  }
+  function openHelpers() {
+    $('helpers-find').value = '';
+    renderHelpers();
+    helpersBox.hidden = false;
+    $('helpers-find').focus();
+  }
+  function closeHelpers() {
+    if (helpersBox.hidden) return;
+    helpersBox.hidden = true;
+    $('helpers-btn').focus();
+  }
+  $('helpers-btn').addEventListener('click', openHelpers);
+  $('helpers-done').addEventListener('click', closeHelpers);
+  $('helpers-clear').addEventListener('click', () => { helpers.clear(); XMAS.store.setHelpers([]); renderHelpers(); validate(); });
+  $('helpers-find').addEventListener('input', filterHelpers);
+  helpersBox.addEventListener('click', (e) => { if (e.target === helpersBox) closeHelpers(); });
+  helpersBox.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeHelpers(); } });
+
+  /* ---- Setup: past winners ---- */
+  const logBox = $('winlog');
+  function renderLog() {
+    const box = $('log-list');
+    box.innerHTML = '';
+    const runs = XMAS.store.getWinLog().sort((a, b) => b.id - a.id);
+    $('log-save').disabled = !runs.length;
+    if (!runs.length) { box.innerHTML = '<p class="modal-none">No completed draws yet.</p>'; return; }
+    runs.forEach((run) => {
+      const sec = document.createElement('section');
+      sec.innerHTML = '<header><h3></h3><span></span><button class="btn link" type="button">Remove</button></header><ol></ol>';
+      sec.querySelector('h3').textContent = `Christmas ${run.year}`;
+      sec.querySelector('header span').textContent = `drawn ${new Date(run.id).toLocaleDateString('en-SG', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+      sec.querySelector('button').addEventListener('click', () => {
+        if (!confirm(`Remove this Christmas ${run.year} draw from the log?`)) return;
+        XMAS.store.setWinLog(XMAS.store.getWinLog().filter((r) => r.id !== run.id));
+        renderLog();
+      });
+      const ol = sec.querySelector('ol');
+      run.winners.forEach((w) => {
+        const li = document.createElement('li');
+        li.innerHTML = '<i></i><b></b><span></span>';
+        li.children[0].textContent = ord(w.rank);
+        li.children[1].textContent = w.who;
+        li.children[2].textContent = XMAS.prize.parse(String(w.prize)).title;
+        ol.append(li);
+      });
+      box.append(sec);
+    });
+  }
+  function closeLog() { if (logBox.hidden) return; logBox.hidden = true; $('log-btn').focus(); }
+  $('log-btn').addEventListener('click', () => { $('log-note').textContent = ''; renderLog(); logBox.hidden = false; $('log-done').focus(); });
+  $('log-done').addEventListener('click', closeLog);
+  logBox.addEventListener('click', (e) => { if (e.target === logBox) closeLog(); });
+  logBox.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeLog(); } });
+  $('log-save').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(XMAS.store.getWinLog(), null, 1)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'soon-family-past-winners.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $('log-load').addEventListener('click', () => $('log-file').click());
+  $('log-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const runs = JSON.parse(await file.text()).filter((r) => r && r.id && r.year && Array.isArray(r.winners));
+      if (!runs.length) throw new Error('empty');
+      const byId = new Map(XMAS.store.getWinLog().concat(runs).map((r) => [r.id, r]));
+      XMAS.store.setWinLog([...byId.values()]);
+      renderLog();
+      $('log-note').textContent = 'Backup loaded';
+    } catch { $('log-note').textContent = "That file isn't a winners backup"; }
+  });
 
   function refreshResume() {
     const saved = XMAS.store.getDraw();

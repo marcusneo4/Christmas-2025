@@ -79,6 +79,45 @@
     const out = new Set(state.winners.filter(Boolean).concat(state.absent));
     return state.names.filter((n) => !out.has(n));
   }
+  /* Names in the prize draw. The helper list is kept on this computer only. */
+  function canWin(list) {
+    const h = new Set(XMAS.store.getHelpers());
+    return list.filter((n) => !h.has(n.toLowerCase()));
+  }
+  /* The Christmas a date belongs to: a belated party in January still counts for the year before. */
+  const season = (t) => { const d = new Date(t); return d.getMonth() < 6 ? d.getFullYear() - 1 : d.getFullYear(); };
+  /* Winners from the most recent earlier Christmas in the log. */
+  function recentWinners() {
+    const earlier = XMAS.store.getWinLog().filter((r) => r.year < season(Date.now()));
+    if (!earlier.length) return new Set();
+    const last = Math.max(...earlier.map((r) => r.year));
+    return new Set(earlier.filter((r) => r.year === last).flatMap((r) => r.winners.map((w) => String(w.who).toLowerCase())));
+  }
+  /* Random order of k names without repeats. Everyone holds 3 tickets; last year's winners hold 1. */
+  function drawNames(list, k) {
+    const past = recentWinners();
+    const left = list.slice();
+    const out = [];
+    while (out.length < k && left.length) {
+      const tickets = left.map((n) => (past.has(n.toLowerCase()) ? 1 : 3));
+      let r = XMAS.random.randomInt(tickets.reduce((a, t) => a + t, 0));
+      let i = 0;
+      while (r >= tickets[i]) r -= tickets[i++];
+      out.push(...left.splice(i, 1));
+    }
+    return out;
+  }
+  /* A real draw is logged once every prize down to the 1st has a winner. Rehearsals never are. */
+  function logRun() {
+    if (!state || state.rehearsal) return;
+    state.id = state.id || Date.now();
+    const rest = XMAS.store.getWinLog().filter((r) => r.id !== state.id);
+    if (state.winners.every(Boolean)) {
+      rest.push({ id: state.id, year: season(state.id), winners: state.prizes.map((p, i) => ({ who: state.winners[i], rank: p.rank, prize: p.name })).sort((a, b) => a.rank - b.rank) });
+    }
+    XMAS.store.setWinLog(rest);
+    save();
+  }
   /* Spectators: tell the phones about the round and the winners so far (never a winner before the reveal). */
   const SP = (t, d) => { try { if (XMAS.spectate) XMAS.spectate.emit(t, d); } catch (e) { /* never break the show */ } };
   const forPhones = (p) => ({ price: p.price || '', img: XMAS.prize.art(p.title || p.name) });
@@ -140,10 +179,11 @@
     if (!p) return;
     $('prize-tile').append(XMAS.prize.tile(p));
     $('prize-price').textContent = p.price || '';
+    $('prize-price').classList.toggle('long', (p.price || '').length > 7);
   }
   function renderAnnounce() {
     const nameEl = $('prize-name');
-    nameEl.classList.remove('multi');
+    nameEl.classList.remove('multi', 'long', 'xlong');
     const redraw = state.redrawIndex != null;
     const r = round();
     const ps = redraw ? [state.prizes[state.redrawIndex]] : roundPrizes(r);
@@ -151,6 +191,7 @@
       $('prize-label').textContent = redraw ? `Redraw · ${ps[0].label}` : isGrand() ? 'The 1st prize' : ps[0].label;
       nameEl.textContent = ps[0].title || ps[0].name;
       nameEl.classList.toggle('long', nameEl.textContent.length > 16);
+      nameEl.classList.toggle('xlong', nameEl.textContent.length > 32);
       showPrize(ps[0]);
     } else {
       $('prize-label').textContent = `${ordinal(ps[ps.length - 1].rank)}–${ordinal(ps[0].rank)} prizes`;
@@ -193,7 +234,11 @@
     $('draw').classList.add('lineup-on');
     const all = state.prizes.slice().reverse();              // 1st prize first on screen
     const grid = $('lu-grid');
-    const cols = all.length <= 4 ? all.length : all.length <= 10 ? 5 : all.length <= 18 ? 6 : all.length <= 28 ? 7 : 9;
+    const compact = all.length > 12;
+    const cols = all.length <= 4 ? all.length : !compact ? 5 : all.length <= 24 ? 3 : all.length <= 44 ? 4 : 5;
+    const rows = Math.ceil(all.length / cols);
+    grid.classList.toggle('compact', compact);
+    grid.style.setProperty('--h', Math.min(96, Math.floor((800 - (rows - 1) * 10) / rows)) + 'px');
     grid.style.setProperty('--cols', cols);
     grid.style.setProperty('--w', Math.min(272, Math.floor((1440 - (cols - 1) * 24) / cols), Math.floor(790 / Math.ceil(all.length / cols)) - 98) + 'px');
     grid.innerHTML = '';
@@ -247,7 +292,7 @@
   function pickPending(candidates, k) {
     const valid = Array.isArray(state.pending) && state.pending.length === k &&
       new Set(state.pending).size === k && state.pending.every((n) => candidates.includes(n));
-    if (!valid) state.pending = XMAS.random.shuffle(candidates).slice(0, k);
+    if (!valid) state.pending = drawNames(candidates, k);
     return state.pending;
   }
 
@@ -257,9 +302,10 @@
     const r = round();
     const ps = roundPrizes(r);
     const candidates = pool();
-    const k = Math.min(r.count, candidates.length);
-    if (!k) { busy = false; alert('Everyone on the list has already won or is marked as not here.'); return; }
-    const winners = pickPending(candidates, k);
+    const eligible = canWin(candidates);
+    const k = Math.min(r.count, eligible.length);
+    if (!k) { busy = false; alert('Nobody is left to draw.'); return; }
+    const winners = pickPending(eligible, k);
     state.phase = 'running';
     save();
     setCue('<span class="watch">Watch the tree…</span>');
@@ -279,6 +325,7 @@
     state.pending = null;
     state.phase = 'won';
     save();
+    logRun();
     prizeRecent();
     announce(ps.slice(0, k).map((p, j) => `${p.label}, ${p.name}, goes to ${winners[j]}`).join('. '));
     wonCue();
@@ -291,8 +338,9 @@
     const idx = state.redrawIndex;
     const p = state.prizes[idx];
     const candidates = pool();
-    if (!candidates.length) { busy = false; alert('Nobody is left to draw.'); return; }
-    const [w] = pickPending(candidates, 1);
+    const eligible = canWin(candidates);
+    if (!eligible.length) { busy = false; alert('Nobody is left to draw.'); return; }
+    const [w] = pickPending(eligible, 1);
     state.phase = 'running';
     save();
     setCue('<span class="watch">Watch the tree…</span>');
@@ -304,6 +352,7 @@
     state.pending = null;
     state.phase = 'won';
     save();
+    logRun();
     prizeRecent();
     announce(`Redraw: ${p.label}, ${p.name}, goes to ${w}`);
     wonCue();
@@ -323,6 +372,7 @@
     state.pending = null;
     state.phase = 'announce';
     save();
+    logRun();
     renderAnnounce();
     drumIn();
     announce(`Redraw for the ${p.label}. Press Space to light the tree.`);
@@ -394,7 +444,7 @@
   /* ---------- Players mode (party games) ---------- */
   function renderPlayers() {
     $('prize-label').textContent = 'Game time';
-    $('prize-name').classList.remove('multi', 'long');
+    $('prize-name').classList.remove('multi', 'long', 'xlong');
     $('prize-panel').classList.remove('sealed');
     showPrize(null);
     $('prize-name').textContent = "Who's playing next?";
@@ -447,7 +497,7 @@
     const others = list.slice(1);
     const cols = others.length > 36 ? 4 : others.length > 16 ? 3 : 2;
     ol.style.setProperty('--cols', cols);
-    ol.style.setProperty('--rows', Math.max(1, Math.ceil(others.length / cols)));
+    ol.style.setProperty('--rows', Math.max(5, Math.ceil(others.length / cols)));
     ol.classList.toggle('dense', cols > 2);
     ol.hidden = !others.length;
     others.forEach((p, i) => {
@@ -491,6 +541,7 @@
       const { prizes, rounds } = plan(ranked, show);
       state = {
         v: 2,
+        id: Date.now(),
         prizes,
         rounds,
         names: names.slice(),
@@ -546,7 +597,7 @@
       closeLineup(true);
       XMAS.tree.cancel();
       busy = false;
-      let candidates = pool();
+      let candidates = canWin(pool());
       if (state.phase !== 'won' && Array.isArray(state.pending)) {
         // keep winners already chosen for the round in progress
         const r = round();
@@ -555,13 +606,14 @@
           if (!state.winners[idx] && candidates.includes(w)) { state.winners[idx] = w; candidates = candidates.filter((n) => n !== w); }
         });
       }
-      const order = XMAS.random.shuffle(candidates);
+      const order = drawNames(candidates, candidates.length);
       state.winners = state.winners.map((w) => w || order.shift() || null);
       state.round = state.rounds.length - 1;
       state.redrawIndex = null;
       state.pending = null;
       state.phase = 'won';
       save();
+      logRun();
       showResults();
     },
     leave() {
