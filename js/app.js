@@ -212,6 +212,7 @@
     });
     renumber();
     prizeList.style.setProperty('--rows', Math.max(7, Math.ceil(prizes.length / 2)));
+    prizeList.classList.toggle('tight', prizes.length > 14);                 // up to 20 fit without scrolling
     if (focusIndex >= 0) {
       const input = prizeList.children[focusIndex] && prizeList.children[focusIndex].querySelector('input');
       if (input) input.focus();

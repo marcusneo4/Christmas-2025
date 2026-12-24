@@ -152,6 +152,10 @@ textarea::placeholder { color: var(--dim); }
   display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows, 8), 48px); grid-auto-flow: column; column-gap: 18px; row-gap: 4px; align-content: start;
 }
 .prize-edit li { display: grid; grid-template-columns: 18px 50px 40px minmax(0, 1fr) 102px 26px; align-items: center; gap: 6px; border-radius: 10px; transition: background .15s, opacity .15s; }
+.prize-edit.tight { grid-template-rows: repeat(var(--rows), 36px); row-gap: 1px; }
+.prize-edit.tight li input { height: 34px; }
+.prize-edit.tight li .pic { width: 34px; height: 34px; }
+.prize-edit.tight li .ball { height: 30px; }
 .prize-edit li.dragging { opacity: .35; }
 .prize-edit li.over { background: rgba(255, 213, 107, .14); box-shadow: inset 0 3px 0 var(--gold); }
 .prize-edit .grip { color: var(--dim); font-size: 22px; cursor: grab; display: grid; place-items: center; }
@@ -517,7 +521,7 @@ textarea::placeholder { color: var(--dim); }
 .lu-grid.compact i { left: -6px; top: -5px; padding: 2px 8px 3px; font-size: calc(var(--h) * .22); }
 .lu-grid.compact b { grid-column: 2; align-self: end; margin: 0; font-size: calc(var(--h) * .27); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lu-grid.compact span { grid-column: 2; align-self: start; margin: 0; font-size: calc(var(--h) * .34); line-height: 1.1; }
-.lu-cue { position: absolute; right: 56px; bottom: 60px; width: 290px; font: 700 26px/1.4 var(--text); color: var(--ink); text-align: center; }
+.lu-cue { position: absolute; right: 40px; bottom: 60px; width: 340px; text-wrap: balance; font: 700 26px/1.4 var(--text); color: var(--ink); text-align: center; }
 
 .winner-plate {
   position: absolute; left: 660px; top: 470px; transform: translate(-50%, -50%) scale(.85);

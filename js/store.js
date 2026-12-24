@@ -50,7 +50,15 @@
   }
 
   XMAS.store = {
-    getNamesText: () => read('namesText', null),
+    getNamesText() {
+      if (read('namever', null) !== XMAS.NAMES_VERSION) {         // same for the names: keep the old list aside
+        const was = read('namesText', null);
+        if (was !== null) write('namesText.old', was);
+        remove('namesText');
+        write('namever', XMAS.NAMES_VERSION);
+      }
+      return read('namesText', null);
+    },
     setNamesText: (t) => write('namesText', t),
     /* Ranked prize names, 1st prize first. Older saves (draw order, with labels) are migrated once. */
     getRanked() {

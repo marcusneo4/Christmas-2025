@@ -3,16 +3,16 @@
 window.XMAS = window.XMAS || {};
 
 XMAS.DEFAULT_NAMES = [
-  'Da Sao', 'Lynette', 'Thian Pong', 'Yvette', 'Gabriel', 'Samuel', 'Susan', 'Emmanual',
-  'Michelle', 'Sebastian', 'Sarah', 'Da Ee Ee', 'Uncle John', 'Sharon', 'Leslie', 'Kenzie',
-  'Jezzrie', 'Calvin', 'Joyce', 'Shaniah', 'Nataniah', 'Adeliah', 'Emeliah', 'Amor',
-  'Mama Lily', 'Mah Chye', 'Sharon', 'Austin', 'Ashley', 'Mah Kok', 'Gma', 'Gpa',
-  'Steffi', 'Clement', 'Noah', 'Mark', 'Ben', 'Vivien', 'Paul', 'Lisa',
-  'Priscilla', 'Keegan', 'Kaka Lisa', 'Chris', 'Darren', 'Denise', 'Vanessa', 'Bryle',
-  'Roger', 'May Soon', 'Martin', 'Marcus', 'Marissa', 'Kaka Emma', 'Rinnah', 'Shanna',
-  'Yuan Zhang', 'Maggi Teo', "Sally (Clem's mum)", 'Jing Jie', "JJ's mum", 'May Chua',
-  'Johannes', 'Mikael', 'Margorie'
+  'Da Sao', 'Lynette', 'Tiem Phong', 'Yvette', 'Gabriel', 'Samuel', 'Susan', 'Emmanual',
+  'Michelle', 'Sebastian', 'Sarah', 'Da Ee Ee', 'Uncle John', 'Sharon', 'Leslie', 'Jezzrie',
+  'Calvin', 'Joyce', 'Shaniah', 'Nataniah', 'Adeliah', 'Emeliah', 'Amor', 'Mama Lily',
+  'Mah Chye', 'Mah Kok', 'LY', 'Lian Tee', 'Steffi', 'Clement', 'Noah', 'Mark',
+  'Paul', 'Lisa', 'Priscilla', 'Keegan', 'Kaka Lisa', 'Chris', 'Darren', 'Denise',
+  'Vanessa', 'Bryle', 'Roger', 'May Soon', 'Martin', 'Marcus', 'Marissa', 'Kaka Emma',
+  'Rinnah', 'Shanna', 'Yuan Zhang', 'Maggi Teo', "Sally (Clem's mum)", 'Jing Jie'
 ];
+/* Change this whenever the names change: browsers that saved an older list then pick up the new one, once. */
+XMAS.NAMES_VERSION = '2026-12-24';
 
 /* Prizes in rank order: the first item is the 1st prize. The draw counts up from the last
    prize, so the 1st prize is always the finale. Each line is "Name | $price"; the price is optional. */
@@ -26,10 +26,18 @@ XMAS.DEFAULT_PRIZES = [
   'Cash | $500',
   'AirPods Pro 3 | $349',
   'Sony headphones | $329',
-  'Cash | $300'
+  'Cash | $300',
+  'Starbucks / Coffee Bean card | $100',
+  'Starbucks / Coffee Bean card | $100',
+  'Starbucks / Coffee Bean card | $100',
+  'Starbucks / Coffee Bean card | $100',
+  'Starbucks / Coffee Bean card | $50',
+  'Starbucks / Coffee Bean card | $50',
+  'Starbucks / Coffee Bean card | $50',
+  'Starbucks / Coffee Bean card | $50'
 ];
 /* Change this whenever the list above changes: browsers that saved an older list then pick up the new one, once. */
-XMAS.PRIZES_VERSION = '2026-12-22';
+XMAS.PRIZES_VERSION = '2026-12-24';
 
 /* 150 made-up names for a rehearsal run (never saved, never mixed into the real list). */
 XMAS.testNames = function (n = 150) {
