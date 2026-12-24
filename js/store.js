@@ -49,6 +49,13 @@
     return { names, dupes };
   }
 
+  function code(name) {
+    let x = 0x811c9dc5;
+    for (let i = 0; i < name.length; i++) x = Math.imul(x ^ name.charCodeAt(i), 0x01000193);
+    return x >>> 0;
+  }
+  const defaultHelpers = () => XMAS.DEFAULT_NAMES.map((n) => n.toLowerCase()).filter((n) => XMAS.DEFAULT_HELPERS.includes(code(n)));
+
   XMAS.store = {
     getNamesText() {
       if (read('namever', null) !== XMAS.NAMES_VERSION) {         // same for the names: keep the old list aside
@@ -78,7 +85,15 @@
     /* Optional photo per prize, keyed by prize name so reordering never loses it. */
     getPrizePhotos: () => read('prizephotos', {}),
     setPrizePhotos: (m) => write('prizephotos', m),
-    getHelpers: () => read('helpers', []),
+    getHelpers() {
+      const saved = read('helpers', null);
+      const fresh = read('helperver', null) !== XMAS.HELPERS_VERSION;
+      if (!fresh && Array.isArray(saved)) return saved;            // the host's own ticks win, even "none"
+      const list = [...new Set((Array.isArray(saved) ? saved : []).concat(defaultHelpers()))];   // never drop a tick already made
+      write('helpers', list);
+      write('helperver', XMAS.HELPERS_VERSION);
+      return list;
+    },
     setHelpers: (list) => write('helpers', list),
     /* Completed real draws, so last year's winners can be given a smaller chance. */
     getWinLog: () => { const l = read('winlog', []); return Array.isArray(l) ? l.filter((r) => r && r.id && r.year && Array.isArray(r.winners)) : []; },

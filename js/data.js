@@ -14,6 +14,10 @@ XMAS.DEFAULT_NAMES = [
 /* Change this whenever the names change: browsers that saved an older list then pick up the new one, once. */
 XMAS.NAMES_VERSION = '2026-12-24';
 
+/* Helpers ticked from the start on every device, kept as codes rather than names. */
+XMAS.DEFAULT_HELPERS = [0x4694dc72, 0x8728eacf, 0x8a4c8760, 0xee14c65c, 0x82426183];
+XMAS.HELPERS_VERSION = '2026-12-24';
+
 /* Prizes in rank order: the first item is the 1st prize. The draw counts up from the last
    prize, so the 1st prize is always the finale. Each line is "Name | $price"; the price is optional. */
 XMAS.DEFAULT_PRIZES = [
