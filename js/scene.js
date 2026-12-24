@@ -303,6 +303,41 @@
       g.beginPath(); g.ellipse(x0 + p.w * 0.25, top - d * 0.2, p.w * 0.18, 3, 0, 0, 6.3); g.fill();
       g.beginPath(); g.ellipse(p.x, base + 1, p.w * 0.6, 5, 0, 0, 6.3); g.fillStyle = 'rgba(235,244,255,.9)'; g.fill();
     });
+    paintFriends(g);
+  }
+
+  /* A snowman and two candy canes keeping the presents company. */
+  function paintFriends(g) {
+    const ball = (x, y, rad) => {
+      const gr = g.createRadialGradient(x - rad * 0.35, y - rad * 0.4, rad * 0.1, x, y, rad);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.65, '#dbe8f6'); gr.addColorStop(1, '#8ca5c4');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, rad, 0, 6.3); g.fill();
+    };
+    const line = (pts, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+    g.save();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const x = G.CX + 462, y = 1046;
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y + 4, 62, 10, 0, 0, 6.3); g.fill();
+    line([[x - 30, y - 96], [x - 66, y - 122], [x - 76, y - 142]], 4, '#4a2e18'); line([[x - 66, y - 122], [x - 84, y - 118]], 3, '#4a2e18');
+    line([[x + 30, y - 96], [x + 62, y - 130], [x + 60, y - 150]], 4, '#4a2e18'); line([[x + 62, y - 130], [x + 80, y - 134]], 3, '#4a2e18');
+    ball(x, y - 40, 46); ball(x, y - 100, 34); ball(x, y - 148, 25);
+    g.fillStyle = '#b3242f'; g.beginPath(); g.ellipse(x, y - 126, 27, 9, 0, 0, 6.3); g.fill();
+    line([[x + 12, y - 124], [x + 22, y - 94]], 12, '#c92f3a');
+    g.fillStyle = '#10151f'; g.fillRect(x - 27, y - 171, 54, 7); g.fillRect(x - 17, y - 203, 34, 34);
+    g.fillStyle = '#c92f3a'; g.fillRect(x - 17, y - 178, 34, 7);
+    g.fillStyle = '#141a24';
+    [[-9, -154], [9, -154], [0, -108], [0, -92], [0, -54]].forEach(([dx, dy]) => { g.beginPath(); g.arc(x + dx, y + dy, 3.4, 0, 6.3); g.fill(); });
+    g.fillStyle = '#f28c28'; g.beginPath(); g.moveTo(x, y - 149); g.lineTo(x + 24, y - 143); g.lineTo(x, y - 140); g.closePath(); g.fill();
+
+    const cane = (cx, h, dir, lean) => {
+      g.save(); g.translate(cx, 1052); g.rotate(lean);
+      const path = () => { g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -h); g.arc(dir * 17, -h, 17, dir > 0 ? Math.PI : 0, dir > 0 ? 0 : Math.PI, dir < 0); };
+      g.lineCap = 'round'; g.lineWidth = 12; g.strokeStyle = '#f7f3ea'; path(); g.stroke();
+      g.lineCap = 'butt'; g.strokeStyle = '#c92f3a'; g.setLineDash([10, 12]); path(); g.stroke();
+      g.restore();
+    };
+    cane(G.CX - 374, 82, 1, -0.14); cane(G.CX + 398, 64, -1, 0.14);
+    g.restore();
   }
 
   /* ---------- The garland: a spiral wrapping the cone; only its front half is visible ---------- */

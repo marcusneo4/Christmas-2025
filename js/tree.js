@@ -1025,7 +1025,7 @@
     XMAS.fx.clear();                                 // under the flash: no broken glass over the winner's card
     const sr = star.getBoundingClientRect();
     XMAS.fx.burst(sr.left + sr.width / 2, sr.top + sr.height / 2, grand ? 340 : 200);
-    if (grand) XMAS.fx.rain(360);
+    if (grand) { XMAS.fx.rain(360); XMAS.fx.sleigh(2.2); A().crash(); }
   }
 
   /* ---------- The show ---------- */

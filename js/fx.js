@@ -108,8 +108,9 @@
       g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
       g.restore();
     });
+    if (santa) drawSanta(performance.now());
     pieces = pieces.filter((p) => p.life > 0);
-    if (pieces.length || rain > 0) raf = requestAnimationFrame(loop);
+    if (pieces.length || rain > 0 || santa) raf = requestAnimationFrame(loop);
     else { raf = null; g.clearRect(0, 0, innerWidth, innerHeight); }
   }
 
@@ -123,7 +124,53 @@
     }
   }
 
+  /* Santa's sleigh and three reindeer, drawn as a gold silhouette, crossing the sky once. */
+  let santa = null;
+  function deer(x, y, ph, lead) {
+    g.beginPath(); g.ellipse(x, y, 25, 10, -0.08, 0, 6.3); g.fill();                    // body
+    g.beginPath(); g.moveTo(x + 17, y - 4); g.lineTo(x + 30, y - 22); g.stroke();       // neck
+    g.beginPath(); g.ellipse(x + 35, y - 23, 9, 5.5, 0.35, 0, 6.3); g.fill();           // head
+    g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x + 31, y - 28); g.lineTo(x + 26, y - 42); g.lineTo(x + 19, y - 45); g.moveTo(x + 27, y - 39); g.lineTo(x + 33, y - 45);
+    g.moveTo(x + 36, y - 29); g.lineTo(x + 38, y - 40); g.lineTo(x + 45, y - 44); g.stroke();
+    g.lineWidth = 3.4;
+    const a = Math.sin(ph), b = Math.sin(ph + 1.6);                                     // galloping legs
+    [[14, a], [8, b], [-14, -a], [-20, -b]].forEach(([dx, k]) => {
+      g.beginPath(); g.moveTo(x + dx, y + 5); g.lineTo(x + dx + k * 9, y + 15); g.lineTo(x + dx + k * 17, y + 22 - Math.abs(k) * 5); g.stroke();
+    });
+    g.beginPath(); g.moveTo(x - 24, y - 3); g.lineTo(x - 31, y - 9); g.stroke();
+    if (lead) { g.save(); g.fillStyle = '#ff4f4f'; g.shadowColor = '#ff4f4f'; g.shadowBlur = 16; g.beginPath(); g.arc(x + 44, y - 21, 3.6, 0, 6.3); g.fill(); g.restore(); }
+  }
+  function drawSanta(t) {
+    const k = (t - santa.t0) / santa.dur;
+    if (k >= 1) { santa = null; return; }
+    if (k < 0) return;
+    const sc = Math.min(innerWidth / 1920, innerHeight / 1080) * 1.15;
+    const x = -320 * sc + k * (innerWidth + 640 * sc);
+    const y = innerHeight * (0.17 - 0.07 * Math.sin(k * Math.PI)) + Math.sin(k * 16) * 6 * sc;
+    for (let i = 0; i < 3; i++) pieces.push({ kind: 'glitter', x: x - 40 * sc - Math.random() * 30, y: y + (Math.random() * 26 - 4) * sc, vx: -1 - Math.random() * 2, vy: -1.5 + Math.random(), s: 2 + Math.random() * 3, life: 0.9, decay: 0.012 + Math.random() * 0.02, ph: Math.random() * 6 });
+    g.save();
+    g.translate(x, y); g.scale(sc, sc);
+    g.fillStyle = g.strokeStyle = '#ffe3a0'; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.shadowColor = 'rgba(255,205,100,.95)'; g.shadowBlur = 18;
+    g.beginPath(); g.moveTo(-62, -14); g.lineTo(-48, 16); g.lineTo(16, 16); g.quadraticCurveTo(34, 8, 28, -10); g.quadraticCurveTo(16, 4, -6, -2); g.lineTo(-40, -2); g.closePath(); g.fill();   // sleigh
+    g.lineWidth = 4; g.beginPath(); g.moveTo(-58, 28); g.lineTo(20, 28); g.quadraticCurveTo(42, 26, 40, 12); g.moveTo(-38, 16); g.lineTo(-40, 28); g.moveTo(0, 16); g.lineTo(2, 28); g.stroke();
+    g.beginPath(); g.ellipse(-44, -18, 15, 17, -0.3, 0, 6.3); g.fill();                  // sack
+    g.beginPath(); g.ellipse(-12, -12, 10, 12, 0, 0, 6.3); g.arc(-10, -30, 8, 0, 6.3); g.fill();
+    g.beginPath(); g.moveTo(-18, -34); g.quadraticCurveTo(-8, -50, -26, -44); g.lineTo(-16, -30); g.closePath(); g.fill(); g.beginPath(); g.arc(-27, -44, 3.4, 0, 6.3); g.fill();
+    [70, 148, 226].forEach((dx, i) => {
+      g.lineWidth = 1.6; g.beginPath(); g.moveTo(i ? dx - 62 : 0, -6); g.quadraticCurveTo(dx - 30, 8, dx, -2); g.stroke();
+      deer(dx, Math.sin(t / 130 + i * 1.3) * 5, t / 85 + i * 1.7, i === 2);
+    });
+    g.restore();
+  }
+
   XMAS.fx = {
+    sleigh(delay = 0, seconds = 7) {
+      if (reduce.matches) return;
+      santa = { t0: performance.now() + delay * 1000, dur: seconds * 1000 };
+      start();
+    },
     /* Burst from screen point (x, y) in CSS pixels. */
     burst(x, y, count = 160) {
       const n = reduce.matches ? Math.round(count / 5) : count;
@@ -187,6 +234,6 @@
       start();
     },
     glitter(x, y, n = 30) { glitter(x, y, n); start(); },
-    clear() { pieces = []; rain = 0; }
+    clear() { pieces = []; rain = 0; santa = null; }
   };
 })();

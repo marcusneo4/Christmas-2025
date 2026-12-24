@@ -127,6 +127,12 @@
     list.sort((a, b) => a.rank - b.rank);
     SP('winners', { list });
   }
+  /* "3 × Coffee card" rather than the same words three times. */
+  function tally(ps) {
+    const n = new Map();
+    ps.forEach((p) => n.set(p.title || p.name, (n.get(p.title || p.name) || 0) + 1));
+    return [...n].map(([name, c]) => (c > 1 ? `${c} × ${name}` : name)).join(' · ');
+  }
   function spectRound() {
     if (state.redrawIndex != null) {
       const p = state.prizes[state.redrawIndex];
@@ -138,7 +144,7 @@
     const multi = r.count > 1;
     SP('round', {
       rehearsal: !!state.rehearsal,
-      prize: multi ? { label: `${ordinal(ps[ps.length - 1].rank)}–${ordinal(ps[0].rank)} prizes`, name: ps.map((p) => p.name).join(' · ') } : { label: isGrand() ? 'The 1st prize' : ps[0].label, name: ps[0].title || ps[0].name, ...forPhones(ps[0]) },
+      prize: multi ? { label: `${ordinal(ps[ps.length - 1].rank)}–${ordinal(ps[0].rank)} prizes`, name: tally(ps) } : { label: isGrand() ? 'The 1st prize' : ps[0].label, name: ps[0].title || ps[0].name, ...forPhones(ps[0]) },
       names: pool(),
       round: { i: state.round + 1, n: state.rounds.length },
       lines: multi ? ps.map((p) => ({ rank: p.label, prize: p.name })) : null
@@ -522,7 +528,9 @@
     spectWinners();
     SP('screen', { screen: 'results' });
     XMAS.fx.rain(200);
+    XMAS.fx.sleigh(1, 8);
     XMAS.audio.celebrate(false);
+    XMAS.audio.carol(3);
   }
 
   function resultsText() {

@@ -614,6 +614,8 @@ textarea::placeholder { color: var(--dim); }
 .results-board.dense { column-gap: 30px; }
 .results-board.dense li { grid-template-columns: 34px 44px 1fr auto; gap: 10px; font-size: 17px; }
 .results-board.dense .who { font-size: 26px; }
+.results-board.dense li > * { min-width: 0; }
+.results-board.dense .p { white-space: normal; line-height: 1.1; }
 .results-board.dense .lbl { font-size: 14px; }
 @keyframes row-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .results-actions { position: absolute; left: 64px; right: 64px; top: 934px; display: flex; gap: 20px; }

@@ -76,7 +76,14 @@
     mod.connect(modGain).connect(car.frequency);
     env(g, t, gain, 0.004, decay);
     car.connect(g);
-    route(g, wet);
+    let out = g;
+    if (ctx.createStereoPanner) {                       // spread the bells left and right
+      const pan = ctx.createStereoPanner();
+      pan.pan.value = (Math.random() - 0.5) * 0.9;
+      g.connect(pan);
+      out = pan;
+    }
+    route(out, wet);
     car.start(t); mod.start(t);
     car.stop(t + decay + 0.1); mod.stop(t + decay + 0.1);
   }
@@ -114,7 +121,61 @@
   const C_MAJ = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093];
   const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5, 1568, 1760];
 
+  let music = null;    // the music box's own volume knob, so it can be stopped mid-tune
+
   const api = {
+    /* The music box: the chorus of "Jingle Bells" (1857, public domain), with soft sleigh bells. */
+    carol(delay = 0) {
+      if (!ensure()) return;
+      this.stopCarol();
+      music = ctx.createGain();
+      music.connect(master);
+      const send = ctx.createGain(); send.gain.value = 0.5; music.connect(send).connect(verb);
+      const t0 = ctx.currentTime + 0.05 + delay, beat = 0.27;
+      const N = { C: 1046.5, D: 1174.7, E: 1318.5, F: 1396.9, G: 1568 };
+      const line = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4';
+      const note = (freq, at, len, gain) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = freq;
+        env(g, at, gain, 0.005, len);
+        o.connect(g).connect(music);
+        o.start(at); o.stop(at + len + 0.1);
+      };
+      let at = t0;
+      line.split(' ').forEach((n) => {
+        const f = N[n[0]], d = Number(n.slice(1)) * beat;
+        note(f, at, Math.max(0.5, d * 1.4), 0.07);
+        note(f * 3, at, 0.25, 0.008);
+        at += d;
+      });
+      const bass = [130.8, 130.8, 130.8, 130.8, 174.6, 130.8, 146.8, 196, 130.8, 130.8, 130.8, 130.8, 174.6, 130.8, 196, 130.8];
+      bass.forEach((f, i) => { note(f * 2, t0 + i * 4 * beat, 1.1, 0.035); note(f * 3, t0 + (i * 4 + 2) * beat, 0.8, 0.018); });
+      for (let s = 0; s < 64; s++) {                                        // sleigh bells on the beat
+        const src = ctx.createBufferSource(), len = Math.floor(ctx.sampleRate * 0.07);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+        const f = ctx.createBiquadFilter(), g = ctx.createGain();
+        src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 8200; f.Q.value = 3; g.gain.value = s % 2 ? 0.02 : 0.045;
+        src.connect(f).connect(g).connect(music);
+        src.start(t0 + s * beat);
+      }
+    },
+    stopCarol() {
+      if (!music) return;
+      const m = music; music = null;
+      m.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.1);
+      setTimeout(() => m.disconnect(), 600);
+    },
+
+    /* The 1st prize: a timpani roll into a cymbal crash. */
+    crash() {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.01;
+      for (let i = 0; i < 14; i++) thump(t + i * 0.065, { freq: 82, gain: 0.12 + i * 0.022, dur: 0.14 });
+      thump(t + 0.93, { freq: 55, gain: 0.85, dur: 1.1 });
+      noise(t + 0.93, 2.6, { type: 'highpass', freq: 5000, gain: 0.2, wet: 0.55 });
+      noise(t + 0.93, 1.4, { freq: 3200, q: 0.6, gain: 0.1, wet: 0.5 });
+    },
     unlock() { ensure(); },
 
     /* Prize announced: low boom + a single bell. */
@@ -530,7 +591,7 @@
       });
     },
 
-    stopAll() { this.stopHeartbeat(); this.stopTension(0.3); if (silenced) this.restore(); },
+    stopAll() { this.stopCarol(); this.stopHeartbeat(); this.stopTension(0.3); if (silenced) this.restore(); },
 
     isMuted: () => muted,
     setMuted(m) {

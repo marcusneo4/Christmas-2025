@@ -423,6 +423,8 @@
     if (saved && saved.v === 2 && saved.prizes && Array.isArray(saved.winners) && Array.isArray(saved.names)) {
       const done = saved.winners.filter(Boolean).length;
       box.hidden = false;
+      $('resume-title').textContent = done >= saved.prizes.length ? 'Draw finished.' : 'Draw in progress.';
+      $('resume-btn').textContent = done >= saved.prizes.length ? 'See results' : 'Resume draw';
       $('resume-text').textContent = done >= saved.prizes.length
         ? `All ${saved.prizes.length} winners drawn.`
         : `${done} of ${saved.prizes.length} winners revealed. Pick up where you left off.`;
@@ -452,6 +454,8 @@
     refreshResume();
   });
   $('go-players').addEventListener('click', () => { XMAS.audio.unlock(); XMAS.draw.openPlayers(); });
+
+  $('setup').addEventListener('click', (e) => { if (e.target.closest('.seg button, .stepper button, #add-prize, #helpers-btn, #log-btn, .rm')) XMAS.audio.blip(); });
 
   /* ---- Draw / results controls ---- */
   $('tree-wrap').addEventListener('click', () => XMAS.draw.next());
