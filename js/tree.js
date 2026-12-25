@@ -1288,7 +1288,8 @@
     A().stopTension(0.3);
     wrap.classList.add('focus');
     SP('baubles', { names: finals });                  // the phones follow along, one name dropping at a time
-    const ran = await XMAS.cine.play(o.cine, { names: finals, winner, item: o.item, status: setStatus, sp: SP });
+    const ran = await XMAS.cine.play(o.cine, { names: finals, winner, item: o.item, status: setStatus, sp: SP,
+      label: (o.lines && o.lines[0] && o.lines[0].rank) || '', prize: o.item ? (/^\$/.test(o.item.name) || !o.item.price ? o.item.name : `${o.item.title || o.item.name} · ${o.item.price}`) : '' });
     if (!ran || !alive()) return false;
     camHome(0);
     wrap.classList.remove('focus', 'hush');

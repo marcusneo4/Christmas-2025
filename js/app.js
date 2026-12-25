@@ -445,10 +445,33 @@
     XMAS.draw.start(names, usablePrizes(), show);
   });
   $('rehearse-mine').addEventListener('click', () => { XMAS.audio.unlock(); XMAS.draw.start(names, usablePrizes(), show, { rehearsal: true }); });
+  /* The snow globe on its own, with four names picked at random. Esc closes it. */
+  let watching = false;
+  async function watchFilm(b) {
+    if (watching) return true;
+    if (names.length < 4 || !XMAS.film.has('globe')) return false;
+    watching = true;
+    const text = b.lastChild.textContent;
+    XMAS.film.load('globe');
+    for (let i = 0; i < 240 && !XMAS.film.ready('globe'); i++) { b.lastChild.textContent = 'Loading film…'; await new Promise((r) => setTimeout(r, 250)); }
+    b.lastChild.textContent = text;
+    if (!XMAS.film.ready('globe')) { watching = false; return false; }
+    const four = XMAS.random.shuffle(names).slice(0, 4), item = XMAS.prize.parse(usablePrizes()[2] || '');
+    const close = (e) => { if (e.key === 'Escape') { e.stopPropagation(); XMAS.film.stop(); } else if (e.key !== 'm' && e.key !== 'M') e.stopPropagation(); };
+    addEventListener('keydown', close, true);
+    XMAS.audio.carols.duck(0);
+    try { await XMAS.film.play('globe', { winner: four[0], order: four.slice(1), label: '3rd prize', prize: item.name || '', status() {}, sp() {} }); } catch (e) { console.error(e); }
+    XMAS.film.stop(1);
+    XMAS.audio.carols.duck(1);
+    removeEventListener('keydown', close, true);
+    watching = false;
+    return true;
+  }
   /* A rehearsal that opens on the scene: only the prizes from that rank up are drawn. */
-  document.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', async () => {
     XMAS.audio.unlock();
     if (XMAS.motion.reduce) { XMAS.store.setReduceMotion(false); renderMotion(); validate(); }   // asking for a scene means motion
+    if (b.dataset.scene === '3' && await watchFilm(b)) return;
     const prizes = usablePrizes().slice(0, Number(b.dataset.scene));
     if (prizes.length) XMAS.draw.start(names, prizes, { fullTop: 3, rest: 'quick' }, { rehearsal: true });
   }));
