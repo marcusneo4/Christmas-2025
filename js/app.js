@@ -443,6 +443,12 @@
     XMAS.draw.start(names, usablePrizes(), show);
   });
   $('rehearse-mine').addEventListener('click', () => { XMAS.audio.unlock(); XMAS.draw.start(names, usablePrizes(), show, { rehearsal: true }); });
+  /* A rehearsal that opens on the scene: only the prizes from that rank up are drawn. */
+  document.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', () => {
+    XMAS.audio.unlock();
+    const prizes = usablePrizes().slice(0, Number(b.dataset.scene));
+    if (prizes.length) XMAS.draw.start(names, prizes, { fullTop: 3, rest: 'quick' }, { rehearsal: true });
+  }));
   $('rehearse-test').addEventListener('click', () => { XMAS.audio.unlock(); XMAS.draw.start(XMAS.testNames(150), usablePrizes(), show, { rehearsal: true }); });
   $('resume-btn').addEventListener('click', () => {
     XMAS.audio.unlock();
