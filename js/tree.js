@@ -434,6 +434,7 @@
     if (sway) { sway.kill(); sway = null; }
     if (lift) { lift.kill(); lift = null; }
     gsap.killTweensOf([...cams, flash, closeup, blackout, ember, look, '.hang', '.bauble', '.ribbon']);
+    gsap.set(flash, { opacity: 0 });                   // Space right after a flash must not leave it hanging there
     gsap.set(cams, { x: 0, y: 0, scale: 1, transformOrigin: '0 0' });
     gsap.set(blackout, { opacity: 0 });
     gsap.set(ember, { opacity: 0 });

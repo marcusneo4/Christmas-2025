@@ -1,6 +1,6 @@
 /* The 2nd prize: the North Pole Express, flat out, with an avalanche behind it.
    Played live in 3D (see stage3d.js). The draw is already decided; the scene only reveals it. */
-import { T, V, clamp, ss, seg, mix, hash, curve, path, travel, kit, shadows, own, many, sign, letter, FONT, canvasTex, halos, reflections, NIGHT, sky, moonlight, weather, sprites, sparks, wob, field, aim, rattle, scene } from './stage3d.js?v=2027l';
+import { T, V, clamp, ss, seg, mix, hash, curve, path, travel, kit, shadows, own, many, sign, letter, FONT, canvasTex, halos, reflections, NIGHT, sky, moonlight, weather, sprites, sparks, wob, field, aim, rattle, scene } from './stage3d.js?v=2027m';
 
 /* ---------- When things happen (seconds) ---------- */
 export const CUE = {

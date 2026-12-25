@@ -53,7 +53,7 @@ export function shots(list) {
 /* ---------- The toy kit ---------- */
 export let kit = null; let loading = null;
 export function load() {
-  loading = loading || new T.GLTFLoader().loadAsync('models/toys.glb?v=2027l').then((g) => {
+  loading = loading || new T.GLTFLoader().loadAsync('models/toys.glb?v=2027m').then((g) => {
     const by = {}; g.scene.children.slice().forEach((o) => { by[o.name] = o; if (!/^flame/.test(o.name)) o.position.set(0, 0, 0); }); kit = by;
   }).catch((e) => { loading = null; throw e; });
   return loading;

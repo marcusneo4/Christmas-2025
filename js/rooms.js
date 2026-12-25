@@ -1,6 +1,6 @@
 /* The end of the 1st prize: the last two finalists, asleep in bed, side by side on a split screen.
    A thud, a creaking door, a very careful walk to the fireplace, and two presents opened again and again. Only one holds the phone; the other holds an apple. */
-import { T, V, clamp, ss, seg, mix, hash, curve, shots, toy, own, sign, letter, canvasTex, halos, reflections, moonlight, sprites, aim, rattle } from './stage3d.js?v=2027l';
+import { T, V, clamp, ss, seg, mix, hash, curve, shots, toy, own, sign, letter, canvasTex, halos, reflections, moonlight, sprites, aim, rattle } from './stage3d.js?v=2027m';
 
 const LOOKS = [{ pj: 0x3f7fd0, hair: 0x2a1c18, paper: 0xc8202e, wall: ['#56707f', '#5f7c8c'] }, { pj: 0xd9553f, hair: 0x4a2a18, paper: 0x1d8a5a, wall: ['#7a6250', '#87705c'] }];
 const SCREEN = () => canvasTex(440, 940, (g, w, h) => { const k = g.createLinearGradient(0, 0, w, h); k.addColorStop(0, '#2b1a6b'); k.addColorStop(0.5, '#c23a6a'); k.addColorStop(1, '#ffb347'); g.fillStyle = k; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let q = 0; q < 26; q++) { g.globalAlpha = 0.3 + hash(q) * 0.5; g.beginPath(); g.arc(hash(q * 3) * w, hash(q * 7) * h, 3 + hash(q * 5) * 5, 0, 7); g.fill(); } g.globalAlpha = 1; letter(g, '1ST', w, 300, 210, '#fff', 250); letter(g, 'PRIZE', w, 200, 130, '#fff', 480); });

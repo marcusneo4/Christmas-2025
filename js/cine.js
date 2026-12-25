@@ -3,7 +3,7 @@
    The winner is already drawn before a scene starts. The scene only reveals it, and the order the others drop out is shuffled. */
 (() => {
   const webgl = (() => { try { return Boolean(document.createElement('canvas').getContext('webgl2')); } catch (e) { return false; } })();
-  const FILES = { marble: () => import('./marble.js?v=2027l'), train: () => import('./rail.js?v=2027l'), santa: () => import('./santa.js?v=2027l') };
+  const FILES = { marble: () => import('./marble.js?v=2027m'), train: () => import('./rail.js?v=2027m'), santa: () => import('./santa.js?v=2027m') };
   const ready = {};
   const load = async (kind) => { if (!webgl || ready[kind]) return; try { const m = await FILES[kind](); await m.load(); ready[kind] = m; } catch (e) { console.warn('scene', kind, e); } };
   const all = (fade) => Object.values(ready).forEach((m) => m.stop(fade));

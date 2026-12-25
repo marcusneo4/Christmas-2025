@@ -1,7 +1,7 @@
 /* The 1st prize: Santa's last delivery. A mad flight over the village, trouble in the chimney, and two people creeping to their fireplaces (rooms.js).
    Played live in 3D (see stage3d.js). The draw is already decided; the scene only reveals it. */
-import { T, V, clamp, ss, seg, mix, hash, curve, path, shots, kit, shadows, toy, own, many, sign, letter, canvasTex, halos, reflections, NIGHT, MOON, sky, moonlight, weather, sprites, wob, field, aim, rattle, scene } from './stage3d.js?v=2027l';
-import { rooms, person, phone } from './rooms.js?v=2027l';
+import { T, V, clamp, ss, seg, mix, hash, curve, path, shots, kit, shadows, toy, own, many, sign, letter, canvasTex, halos, reflections, NIGHT, MOON, sky, moonlight, weather, sprites, wob, field, aim, rattle, scene } from './stage3d.js?v=2027m';
+import { rooms, person, phone } from './rooms.js?v=2027m';
 
 /* ---------- When things happen (seconds) ---------- */
 export const CUE = { names: [4.4, 6.5, 8.6, 10.7], moon: 12.9, over: 16.6, shut: 19.4, lock: 21.2, shrug: 22.7, first: 23.3, leave: 24.2, asleep: 26.6, second: 27.5, away: 30.3, touch: 32.3, stop: 33.7, butt: 38.8, hop: 40.3, dive: 42.65,
