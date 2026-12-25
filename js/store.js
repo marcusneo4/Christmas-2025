@@ -56,6 +56,17 @@
   }
   const defaultHelpers = () => XMAS.DEFAULT_NAMES.map((n) => n.toLowerCase()).filter((n) => XMAS.DEFAULT_HELPERS.includes(code(n)));
 
+  /* Put last Christmas's winners in the log, once per browser. Runs already saved for that year are kept aside. */
+  function seedLog() {
+    const L = XMAS.LAST_WINNERS;
+    if (read('winlogver', null) === L.year) return;
+    const log = read('winlog', []);
+    const list = Array.isArray(log) ? log : [];
+    if (list.length) write('winlog.old', list);
+    const winners = L.codes.map((c, i) => ({ who: XMAS.DEFAULT_NAMES.find((n) => code(n.toLowerCase()) === c), rank: i + 1, prize: XMAS.DEFAULT_PRIZES_LAST[i] })).filter((w) => w.who);
+    if (write('winlog', list.filter((r) => r && r.year !== L.year).concat({ id: L.id, year: L.year, winners }))) write('winlogver', L.year);
+  }
+
   XMAS.store = {
     getNamesText() {
       if (read('namever', null) !== XMAS.NAMES_VERSION) {         // same for the names: keep the old list aside
@@ -96,13 +107,17 @@
     },
     setHelpers: (list) => write('helpers', list),
     /* Completed real draws, so last year's winners can be given a smaller chance. */
-    getWinLog: () => { const l = read('winlog', []); return Array.isArray(l) ? l.filter((r) => r && r.id && r.year && Array.isArray(r.winners)) : []; },
+    getWinLog: () => { seedLog(); const l = read('winlog', []); return Array.isArray(l) ? l.filter((r) => r && r.id && r.year && Array.isArray(r.winners)) : []; },
     setWinLog: (l) => write('winlog', l),
     getSpeed: () => read('speed', 1),
     setSpeed: (v) => write('speed', v),
     getShow: () => read('show', { fullTop: 5, rest: 'quick' }),
     setShow: (v) => write('show', v),
-    getDraw: () => read('draw', null),
+    getDraw() {
+      const d = read('draw', null);
+      if (d && d.year !== XMAS.EVENT_YEAR) { write('draw.old', d); remove('draw'); return null; }   // left over from an earlier Christmas
+      return d;
+    },
     setDraw: (d) => write('draw', d),
     clearDraw: () => remove('draw'),
     getSuspense: () => read('suspense', 'auto'),

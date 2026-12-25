@@ -87,21 +87,20 @@
     return list.filter((n) => !h.has(n.toLowerCase()));
   }
   /* The Christmas a date belongs to: a belated party in January still counts for the year before. */
-  const season = (t) => { const d = new Date(t); return d.getMonth() < 6 ? d.getFullYear() - 1 : d.getFullYear(); };
   /* Winners from the most recent earlier Christmas in the log. */
   function recentWinners() {
-    const earlier = XMAS.store.getWinLog().filter((r) => r.year < season(Date.now()));
+    const earlier = XMAS.store.getWinLog().filter((r) => r.year < XMAS.EVENT_YEAR);
     if (!earlier.length) return new Set();
     const last = Math.max(...earlier.map((r) => r.year));
     return new Set(earlier.filter((r) => r.year === last).flatMap((r) => r.winners.map((w) => String(w.who).toLowerCase())));
   }
-  /* Random order of k names without repeats. Everyone holds 3 tickets; last year's winners hold 1. */
+  /* Random order of k names without repeats. Everyone holds 3 tickets; last year's winners hold 2 (33% less). */
   function drawNames(list, k) {
     const past = recentWinners();
     const left = list.slice();
     const out = [];
     while (out.length < k && left.length) {
-      const tickets = left.map((n) => (past.has(n.toLowerCase()) ? 1 : 3));
+      const tickets = left.map((n) => (past.has(n.toLowerCase()) ? 2 : 3));
       let r = XMAS.random.randomInt(tickets.reduce((a, t) => a + t, 0));
       let i = 0;
       while (r >= tickets[i]) r -= tickets[i++];
@@ -115,7 +114,7 @@
     state.id = state.id || Date.now();
     const rest = XMAS.store.getWinLog().filter((r) => r.id !== state.id);
     if (state.winners.every(Boolean)) {
-      rest.push({ id: state.id, year: season(state.id), winners: state.prizes.map((p, i) => ({ who: state.winners[i], rank: p.rank, prize: p.name })).sort((a, b) => a.rank - b.rank) });
+      rest.push({ id: state.id, year: XMAS.EVENT_YEAR, winners: state.prizes.map((p, i) => ({ who: state.winners[i], rank: p.rank, prize: p.name })).sort((a, b) => a.rank - b.rank) });
     }
     XMAS.store.setWinLog(rest);
     save();
@@ -540,7 +539,7 @@
     if (!state) return '';
     const lines = byRank().map((p) => `${ordinal(p.rank).padStart(5)} prize — ${p.name}${p.price && !p.name.startsWith('$') ? ` (${p.price})` : ''}: ${p.who || '(not drawn)'}`);
     const absent = state.absent.length ? `\nRedrawn because they weren't here: ${state.absent.join(', ')}\n` : '';
-    return `Soon Family Christmas Lucky Draw 2026 — Winners${state.rehearsal ? ' (REHEARSAL)' : ''}\n\n${lines.join('\n')}\n${absent}`;
+    return `Soon Family Christmas Lucky Draw ${XMAS.EVENT_YEAR} — Winners${state.rehearsal ? ' (REHEARSAL)' : ''}\n\n${lines.join('\n')}\n${absent}`;
   }
 
   /* ---------- Public ---------- */
@@ -553,6 +552,7 @@
       state = {
         v: 2,
         id: Date.now(),
+        year: XMAS.EVENT_YEAR,
         prizes,
         rounds,
         names: names.slice(),

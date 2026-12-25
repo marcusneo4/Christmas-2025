@@ -473,7 +473,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'soon-family-christmas-2026-winners.txt';
+    a.download = `soon-family-christmas-${XMAS.EVENT_YEAR}-winners.txt`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });

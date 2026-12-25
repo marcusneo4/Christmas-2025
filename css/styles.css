@@ -1,4 +1,4 @@
-/* Soon Family Christmas Lucky Draw 2026 — "Last Light Standing".
+/* Soon Family Christmas Lucky Draw 2027 — "Last Light Standing".
    A dark living room, one giant tree, every name a bulb. Laid out on a fixed
    1920×1080 stage that scales to fit the screen (built for a TV). */
 
@@ -639,3 +639,4 @@ html.reduce-motion .wp-tile, html.reduce-motion .wp-tile .ptile, html.reduce-mot
 
 #draw .photo-layer { z-index: 0; }                       /* photos drift behind the tree, never over names */
 .winner-plate.has-prize .wp-prize { margin-top: 16px; }   /* room for g and J */
+#results .grand-card { background-color: rgba(28, 25, 24, .9); }   /* photos stay faint behind the 1st prize name */
