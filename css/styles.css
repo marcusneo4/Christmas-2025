@@ -666,27 +666,10 @@ html.reduce-motion .night b { animation: none; }
 .c-chip span { font: 800 28px/1.05 var(--display); color: #fff; }
 .c-chip b { font: 900 46px/1 var(--display); color: #ffd56b; }
 
-.c-sign { width: 252px; }
-.c-sign img, .c-car img, .c-house img, .c-station img, .c-gift img { display: block; width: 100%; }
-.c-sign b { position: absolute; left: 8%; right: 8%; top: 17%; height: 40%; display: grid; place-items: center; white-space: nowrap; font-weight: 900; color: #fff8dc; text-shadow: 0 3px 0 #2a1204, 0 0 10px rgba(0, 0, 0, .75); }
+.c-house img, .c-gift img { display: block; width: 100%; }
 
 .c-ground { width: 2400px; height: 170px; border-radius: 40% 40% 0 0 / 60px 60px 0 0; background: repeating-linear-gradient(100deg, rgba(255, 255, 255, .0) 0 180px, rgba(255, 255, 255, .25) 180px 240px), linear-gradient(#e8f0ff, #8ea6cc); }
 .c-ground.low { height: 150px; }
-.c-rail { width: 2400px; height: 26px; border-top: 8px solid #c8ced9; border-bottom: 8px solid #6b7488; background: repeating-linear-gradient(90deg, #5b3418 0 26px, transparent 26px 74px); }
-.c-train { width: 0; height: 0; }
-.c-car { width: 300px; }
-.c-car b { position: absolute; left: 3%; right: 3%; bottom: 100%; margin-bottom: 6px; padding: 4px 0 8px; border-radius: 18px; text-align: center; white-space: nowrap; font-weight: 900; line-height: 1.1; color: #22160a; background: #ffd56b; border: 4px solid #8a5a18; }
-.c-tunnel { z-index: 4; }
-.c-eyes { display: flex; gap: 90px; }
-.c-eyes i { width: 70px; height: 96px; border-radius: 50%; background: radial-gradient(circle at 50% 56%, #14060a 0 22%, #ffe14d 26% 60%, #ff9a1f); box-shadow: 0 0 60px #ffb02e; }
-.c-signal { width: 110px; height: 230px; border-radius: 30px; background: #161b2b; border: 6px solid #3a4464; }
-.c-signal i { position: absolute; left: 18px; width: 62px; height: 62px; border-radius: 50%; background: #3a1018; }
-.c-signal .r { top: 24px; background: #ff4a4a; box-shadow: 0 0 60px 14px rgba(255, 74, 74, .8); }
-.c-signal .g { bottom: 24px; background: #0d2e1c; }
-.c-signal.right .r { background: #3a1018; box-shadow: none; }
-.c-signal.right .g { background: #3fe07f; box-shadow: 0 0 60px 14px rgba(63, 224, 127, .8); }
-.c-station { width: 1500px; }
-.c-station b { position: absolute; left: 28%; right: 28%; top: 3.5%; height: 14%; display: grid; place-items: center; font: 900 76px/1 var(--display); letter-spacing: .08em; color: #ffe59a; }
 
 .c-moon { width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #fffdf0, #f3e3a8 70%, #d8c47c); box-shadow: 0 0 90px 30px rgba(255, 238, 180, .35); }
 .c-house { width: 400px; }
@@ -713,3 +696,4 @@ html.reduce-motion .night b { animation: none; }
 .film.titled .film-title { opacity: 1; }
 .film-title small { display: block; font: 700 34px/1.2 var(--text); color: #e9d9b4; }
 .film-title b { display: block; margin-top: 6px; font: 800 72px/1.05 var(--display); color: #fff6e0; }
+.rail-veil { position: absolute; inset: 0; opacity: 0; }

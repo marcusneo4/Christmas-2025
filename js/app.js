@@ -445,23 +445,24 @@
     XMAS.draw.start(names, usablePrizes(), show);
   });
   $('rehearse-mine').addEventListener('click', () => { XMAS.audio.unlock(); XMAS.draw.start(names, usablePrizes(), show, { rehearsal: true }); });
-  /* The snow globe on its own, with four names picked at random. Esc closes it. */
+  /* A big scene on its own, with four names picked at random. Esc closes it. */
+  const SCENE = { 3: ['globe', '3rd prize'], 2: ['train', '2nd prize'] };
   let watching = false;
-  async function watchFilm(b) {
+  async function watchScene(b) {
     if (watching) return true;
-    if (names.length < 4 || !XMAS.film.has('globe')) return false;
+    const rank = Number(b.dataset.scene), [kind, label] = SCENE[rank] || [];
+    if (!kind || names.length < 4) return false;
     watching = true;
     const text = b.lastChild.textContent;
-    XMAS.film.load('globe');
-    for (let i = 0; i < 240 && !XMAS.film.ready('globe'); i++) { b.lastChild.textContent = 'Loading film…'; await new Promise((r) => setTimeout(r, 250)); }
+    b.lastChild.textContent = 'Loading…';
+    const ok = await XMAS.cine.prepare(kind);
     b.lastChild.textContent = text;
-    if (!XMAS.film.ready('globe')) { watching = false; return false; }
-    const four = XMAS.random.shuffle(names).slice(0, 4), item = XMAS.prize.parse(usablePrizes()[2] || '');
-    const close = (e) => { if (e.key === 'Escape') { e.stopPropagation(); XMAS.film.stop(); } else if (e.key !== 'm' && e.key !== 'M') e.stopPropagation(); };
+    if (!ok) { watching = false; return false; }
+    const four = XMAS.random.shuffle(names).slice(0, 4), item = XMAS.prize.parse(usablePrizes()[rank - 1] || '');
+    const close = (e) => { if (e.key === 'Escape') { e.stopPropagation(); XMAS.cine.stop(); } else if (e.key !== 'm' && e.key !== 'M') e.stopPropagation(); };
     addEventListener('keydown', close, true);
-    XMAS.audio.carols.duck(0);
-    try { await XMAS.film.play('globe', { winner: four[0], order: four.slice(1), label: '3rd prize', prize: item.name || '', status() {}, sp() {} }); } catch (e) { console.error(e); }
-    XMAS.film.stop(1);
+    await XMAS.cine.play(kind, { names: XMAS.random.shuffle(four), winner: four[0], label, prize: item.name || '', status() {}, sp() {} });
+    XMAS.cine.outro();
     XMAS.audio.carols.duck(1);
     removeEventListener('keydown', close, true);
     watching = false;
@@ -471,7 +472,7 @@
   document.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', async () => {
     XMAS.audio.unlock();
     if (XMAS.motion.reduce) { XMAS.store.setReduceMotion(false); renderMotion(); validate(); }   // asking for a scene means motion
-    if (b.dataset.scene === '3' && await watchFilm(b)) return;
+    if (await watchScene(b)) return;
     const prizes = usablePrizes().slice(0, Number(b.dataset.scene));
     if (prizes.length) XMAS.draw.start(names, prizes, { fullTop: 3, rest: 'quick' }, { rehearsal: true });
   }));

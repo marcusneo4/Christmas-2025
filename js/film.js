@@ -238,7 +238,8 @@
       video.addEventListener('ended', () => run.finish(true));
       video.addEventListener('error', () => reject(new Error('film')));
       run.raf = requestAnimationFrame(loop);
-      video.play().catch(() => { video.muted = true; video.play().catch(reject); });
+      // the tree fades to black, and the film rises out of it
+      gsap.fromTo(root, { opacity: 0 }, { opacity: 1, duration: 0.9, ease: 'power1.inOut', onComplete: () => { if (!run.dead) video.play().catch(() => { video.muted = true; video.play().catch(reject); }); } });
     });
   }
   /* Take the film away: at once, or fading over the winner's card. */
@@ -247,7 +248,7 @@
     if (!r) return;
     const end = () => { r.dead = true; cancelAnimationFrame(r.raf); r.video.pause(); r.video.removeAttribute('src'); r.root.remove(); const x = r.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); };
     r.finish(false);
-    if (fade) gsap.to(r.root, { opacity: 0, duration: fade, onComplete: end }); else end();
+    if (fade) gsap.to(r.root, { opacity: 0, duration: fade, ease: 'power1.inOut', overwrite: true, onComplete: end }); else { gsap.killTweensOf(r.root); end(); }
   }
 
   XMAS.film = { load, play, stop, ready: (name) => Boolean(cache[name] && cache[name].ready), has: (name) => Boolean(FILMS[name]), get current() { return cur; } };

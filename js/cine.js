@@ -1,11 +1,11 @@
-/* The big scenes for the top three prizes. The North Pole Express and Santa's last delivery are played live here:
+/* The big scenes for the top three prizes. Santa's last delivery is played here:
    everything you see is a Blender render (art/c-*) moved about by GSAP, with a clumsy penguin called Pip.
    The winner is already drawn before a scene starts. The scene only reveals it, and the order the others
    drop out is shuffled. */
 (() => {
   const reduce = XMAS.reduceMQ;
   const A = () => XMAS.audio;
-  const NAMES = ['car-blue', 'car-green', 'car-purple', 'car-red', 'chimney', 'globe-base', 'globe-glass', 'heap', 'house-dark', 'house-lit', 'lantern-off', 'lantern-on', 'loco', 'pen-flap', 'pen-slide', 'pen-stand', 'santa-legs', 'santa-pop', 'sign', 'station', 'tunnel'];
+  const NAMES = ['chimney', 'house-dark', 'house-lit', 'pen-flap', 'pen-stand', 'santa-legs', 'santa-pop'];
   const src = (n) => `art/c-${n}.webp`;
   const loaded = NAMES.map((n) => { const i = new Image(); i.decoding = 'async'; i.src = src(n); return i; });
   const STOP = Symbol('stop');
@@ -182,196 +182,6 @@
       acc += dt * rate;
       while (acc > 1) { acc--; sc.parts.push({ kind: 'puff', x: rand(-100, 2000), y: -20, vx: wind + rand(-30, 30), vy: rand(80, 200), g: 0, s: rand(2, 6), c: '#fff', life: 8, age: 0 }); }
     });
-  }
-
-  /* ====================================================================== 2nd prize: the North Pole Express */
-  async function train(sc, o) {
-    const { names, order, winner } = o;
-    A().carols.play('jingle'); A().carols.duck(0.55);
-    snowfall(sc, 34, -60);
-    await title(sc, 'NORTH POLE EXPRESS', '2nd prize');
-    chip(sc, o.item);
-
-    const RAIL = 900, W = 300;
-    const ground = box(sc, 'c-ground', 960, 1000);
-    const rail = box(sc, 'c-rail', 960, RAIL);
-    const set = box(sc, 'c-train', 0, 0);                          // the whole train; children use stage coordinates
-    gsap.set(set, { xPercent: 0, yPercent: 0 });
-    const COL = ['car-red', 'car-green', 'car-blue', 'car-purple'];
-    const slot = (i, n) => 1390 - (n - i) * (W - 12);           // i = 0 is the tail
-    const cars = names.map((n, i) => {
-      const c = box(sc, 'c-car', slot(i, names.length), RAIL - 122, set, '<img src="' + src(COL[i % 4]) + '" alt=""><b></b>');
-      c.querySelector('b').textContent = n;
-      fit(c.querySelector('b'), 250, 52);
-      return { name: n, el: c, x: slot(i, names.length) };
-    });
-    const loco = prop(sc, 'loco', 1460, RAIL - 140, 420, set);
-    const pip = prop(sc, 'pen-stand', 1352, RAIL - 310, 92, set);
-    let smoke = 1, acc = 0;
-    const offset = { x: -2300 };
-    const place = () => gsap.set(set, { x: offset.x });
-    place();
-    sc.emitters.push((dt) => {
-      acc += dt * 26 * smoke;
-      while (acc > 1) { acc--; sc.parts.push({ kind: 'puff', x: offset.x + 1550 + rand(-12, 12), y: RAIL - 270, vx: rand(-200, -80), vy: rand(-150, -90), g: -20, s: rand(14, 34), c: '#e9eefc', life: rand(1, 2), age: 0 }); }
-    });
-
-    say(sc, 'All aboard! Tickets, please. No penguins.');
-    A().whistle(); shout(sc, 'TOOT TOOT!', 620, 360, '#fff', 140, 1);
-    await wait(sc, 0.5);
-    A().chug(2.6);
-    gsap.to(offset, { x: 90, duration: 2.2, ease: 'power2.out', onUpdate: place });
-    for (let i = 0; i < 26; i++) sc.parts.push({ kind: 'fire', x: rand(0, 1000), y: rand(560, 880), vx: -1800, vy: 0, g: 0, c: 'rgba(255,255,255,.55)', life: rand(0.4, 1.4), age: 0 });
-    await wait(sc, 2.2);
-    A().screech(); shout(sc, 'SCREEEECH!', 1500, 420, '#ff8a5a', 110);
-    for (let i = 0; i < 50; i++) sc.parts.push({ kind: 'spark', x: rand(400, 1700), y: RAIL - 6, vx: rand(100, 600), vy: rand(-350, -40), g: 900, s: rand(4, 9), c: pick(['#ffd56b', '#ff9a3c', '#fff']), life: rand(0.3, 0.8), age: 0 });
-    swap(pip, 'pen-flap');
-    gsap.timeline().to(pip, { x: 1850, y: RAIL - 520, rotation: 400, duration: 0.55, ease: 'power2.out' }).to(pip, { x: 1352, y: RAIL - 310, rotation: 720, duration: 0.65, ease: 'bounce.out' });
-    gsap.to(offset, { x: 0, duration: 0.8, ease: 'elastic.out(1, .35)', onUpdate: place });
-    cars.forEach((c, i) => gsap.fromTo(c.el, { rotation: 6 }, { rotation: 0, duration: 0.9, delay: i * 0.05, ease: 'elastic.out(1, .3)' }));
-    await wait(sc, 1.3);
-    swap(pip, 'pen-stand'); gsap.set(pip, { rotation: 0 });
-    const bob = gsap.to([...cars.map((c) => c.el), loco], { y: '-=7', duration: 0.22, repeat: -1, yoyo: true, stagger: 0.07, ease: 'sine.inOut' });
-
-    // ---- meet the passengers
-    const quips = ['packed fourteen mince pies.', 'brought their own pillow.', 'already spent it in their head.', 'says "I never win anything".', 'ate the last of the log cake.', 'is pretending not to care.'].sort(() => Math.random() - 0.5);
-    for (let i = 0; i < cars.length; i++) {
-      const c = cars[i];
-      gsap.to(sc.cam, { scale: 1.6, x: Math.max(-570, Math.min(570, (960 - c.x) * 1.6)), y: -300, duration: 0.55, ease: 'power3.inOut' });
-      A().step(i * 2); A().clank(0.4);
-      o.sp('lit', { name: c.name });
-      say(sc, `${c.name} ${quips[i]}`);
-      await wait(sc, 1.35);
-    }
-    o.sp('lit', { name: null });
-    gsap.to(sc.cam, { scale: 1, x: 0, y: 0, duration: 0.7, ease: 'power3.inOut' });
-    await wait(sc, 0.8);
-
-    let left = cars.slice();
-    const outs = order.map((n) => cars.find((c) => c.name === n));
-    const gone = (c, line) => {
-      left = left.filter((k) => k !== c);
-      o.sp('burst', { name: c.name });
-      o.status(left.length, 'still on board');
-      say(sc, `${c.name} ${line}`);
-    };
-    const close = () => left.forEach((c, i) => { c.x = slot(i, left.length); gsap.to(c.el, { x: c.x, duration: 0.8, ease: 'back.out(1.3)' }); });
-
-    // ---- the coupling snaps
-    say(sc, 'Pip, what does this lever do? Pip? PIP!');
-    swap(pip, 'pen-flap');
-    A().riser(1.6);
-    await wait(sc, 1.7);
-    A().clank(1); shake(sc, 24, 0.4); shout(sc, 'CLANK!', outs[0].x + 150, 560, '#fff', 140);
-    burst(sc, outs[0].x + 150, RAIL - 90, 60, ['#ffd56b', '#fff'], 600);
-    await wait(sc, 0.6);
-    const bye = outs[0];
-    A().slide(1.8);
-    gsap.to(bye.el, { x: -420, rotation: -14, duration: 1.8, ease: 'power2.in' });
-    shout(sc, 'BYE BYE!', 340, 480, '#ff8a8a', 130, 1.2);
-    gone(bye, 'is going home the long way.');
-    close();
-    await wait(sc, 2.3);
-    swap(pip, 'pen-stand');
-
-    // ---- the tunnel eats one
-    if (outs.length > 2) {
-      say(sc, 'Tunnel ahead. Hold on to your luck.');
-      const tun = prop(sc, 'tunnel', 2400, RAIL - 340, 900, sc.cam, 'c-tunnel');
-      A().chug(2);
-      gsap.to(tun, { x: 960, scale: 2.6, y: RAIL - 560, duration: 1.7, ease: 'power2.in' });
-      await wait(sc, 1.4);
-      dark(sc, 1, 0.35);
-      await wait(sc, 0.6);
-      tun.remove();
-      const eyes = box(sc, 'c-eyes', 960, 540, sc.ui, '<i></i><i></i>');
-      gsap.fromTo(eyes.children, { scaleY: 0.05 }, { scaleY: 1, duration: 0.2, repeat: 5, yoyo: true, repeatDelay: 0.25 });
-      say(sc, 'Hello? ...Who is that?');
-      A().heartbeat(100);
-      await wait(sc, 1.8);
-      A().splat(); A().boing(); shake(sc, 30, 0.6); shout(sc, 'CHOMP!', 960, 320, '#ff5a5a', 200, 0.7);
-      await wait(sc, 1);
-      shout(sc, '*burp*', 1200, 660, '#9be88a', 90);
-      A().burp();
-      await wait(sc, 1.1);
-      A().stopHeartbeat();
-      eyes.remove();
-      const ate = outs[1];
-      ate.el.remove();
-      left = left.filter((k) => k !== ate);
-      left.forEach((c, i) => { c.x = slot(i, left.length); gsap.set(c.el, { x: c.x }); });
-      dark(sc, 0, 0.6); flash(sc, 0.35);
-      left.push(ate); gone(ate, 'got eaten by the tunnel. (They are fine.)');
-      await wait(sc, 2.2);
-    }
-
-    // ---- the fork: two tracks, one lever
-    bob.kill();
-    const loser = outs[outs.length - 1], win = left.find((c) => c.name === winner);
-    const two = Math.random() < 0.5 ? [loser, win] : [win, loser];
-    smoke = 0.3;
-    gsap.to([loco, pip], { x: '+=900', duration: 1, ease: 'power2.in' });
-    two.forEach((c, i) => { c.x = 960 + (i ? 400 : -400); gsap.to(c.el, { x: c.x, y: RAIL - 190, scale: 1.3, rotation: 0, duration: 1, ease: 'power3.inOut' }); });
-    const lamp = box(sc, 'c-signal', 960, 470, sc.cam, '<i class="r"></i><i class="g"></i>');
-    gsap.from(lamp, { y: -300, duration: 0.8, ease: 'bounce.out' });
-    const pip2 = prop(sc, 'pen-stand', 960, RAIL - 40, 150);
-    say(sc, 'One track goes to the North Pole. The other goes... elsewhere.');
-    o.status(2, 'Final two');
-    A().carols.duck(0.1);
-    A().heartbeat(90);
-    await wait(sc, 2);
-    say(sc, 'Pip has the lever. This is a terrible idea.');
-    let k = 0, gap = 0.6;
-    for (let i = 0; i < 11; i++) {
-      k = 1 - k;
-      lamp.classList.toggle('right', Boolean(k));
-      gsap.to(pip2, { rotation: k ? 24 : -24, x: 960 + (k ? 50 : -50), duration: gap * 0.6 });
-      gsap.to(two[k].el, { scale: 1.48, duration: 0.15 }); gsap.to(two[1 - k].el, { scale: 1.2, duration: 0.15 });
-      A().clank(0.3); A().tick(1 + k * 0.25);
-      o.sp('lit', { name: two[k].name });
-      await wait(sc, gap);
-      gap = Math.max(0.26, gap * 0.9);
-      if (i === 6) A().heartbeat(126);
-    }
-    o.sp('lit', { name: null });
-    A().stopHeartbeat();
-    two.forEach((c) => gsap.to(c.el, { scale: 1.3, duration: 0.3 }));
-    say(sc, '...');
-    await wait(sc, 1.2);
-    swap(pip2, 'pen-flap');
-    shout(sc, 'OOPS.', 960, 250, '#ffd56b', 160, 0.8);
-    A().clank(1); A().boing(); shake(sc, 36, 0.7);
-    gsap.to(pip2, { rotation: 1080, y: RAIL - 260, duration: 0.8 });
-    const side = loser.x < 960 ? -1 : 1;
-    A().slide(1.4, true);
-    gsap.to(loser.el, { x: 960 + side * 760, y: -260, rotation: side * 1260, scale: 0.15, duration: 1.5, ease: 'power1.in' });
-    shout(sc, 'WHEEEEE!', 960 + side * 560, 300, '#fff', 100, 1);
-    gone(loser, 'has been launched into orbit.');
-    await wait(sc, 1.6);
-    A().tinkle(); burst(sc, 960 + side * 760, 120, 40, ['#fff', '#ffd56b'], 320, 0);
-    await wait(sc, 0.9);
-
-    // ---- the station
-    lamp.remove(); pip2.remove();
-    say(sc, 'Now arriving at... THE NORTH POLE!');
-    A().riser(2);
-    gsap.to(win.el, { x: 960, y: RAIL - 122, scale: 1.2, duration: 0.8 });
-    const st = box(sc, 'c-station', 2900, RAIL - 252, sc.cam, '<img src="' + src('station') + '" alt=""><b>NORTH POLE</b>');
-    sc.cam.insertBefore(st, set);
-    A().chug(2);
-    gsap.to(st, { x: 960, duration: 2, ease: 'power3.out' });
-    [ground, rail].forEach((e) => gsap.fromTo(e, { backgroundPositionX: 0 }, { backgroundPositionX: -2400, duration: 2, ease: 'power3.out' }));
-    await wait(sc, 2);
-    A().screech(); A().hiss(1.6); A().stationBell();
-    for (let i = 0; i < 90; i++) sc.parts.push({ kind: 'puff', x: rand(500, 1420), y: RAIL + rand(-40, 20), vx: rand(-260, 260), vy: rand(-240, -40), g: -30, s: rand(30, 80), c: '#eef2ff', life: rand(0.9, 2), age: 0 });
-    await wait(sc, 1.1);
-    flash(sc, 0.9); shake(sc, 26, 0.6); A().crash(); A().cheer();
-    gsap.to(win.el, { scale: 1.75, y: RAIL - 200, duration: 0.9, ease: 'elastic.out(1, .45)' });
-    const pip3 = prop(sc, 'pen-flap', -200, RAIL - 70, 200);
-    gsap.to(pip3, { x: 560, rotation: 720, duration: 0.9, ease: 'back.out(1.2)' });
-    shout(sc, `${winner}!`, 960, 250, '#ffd56b', 190, 2);
-    for (let i = 0; i < 6; i++) { firework(sc, rand(250, 1670), rand(150, 420), pick(COLORS)); await wait(sc, 0.35); }
-    await wait(sc, 1);
   }
 
   /* ====================================================================== 1st prize: Santa's last delivery */
@@ -602,22 +412,29 @@
     await wait(sc, 0.8);
   }
 
-  const SCENES = { train, santa };
-  /* The 3rd prize is a pre-rendered film (js/film.js); the other two are still played live on the page. */
-  const FILM = { globe: 'globe' };
-  Object.values(FILM).forEach((n) => XMAS.film.load(n));
+  const SCENES = { santa };
+  /* The 3rd prize is a pre-rendered film (js/film.js). The 2nd is played live in 3D (js/rail.js), loaded as soon as the page is up. */
+  let rail = null;
+  const webgl = (() => { try { return Boolean(document.createElement('canvas').getContext('webgl2')); } catch (e) { return false; } })();
+  const loadRail = async () => { if (!webgl) return; const m = await import('./rail.js?v=2027i'); await m.load(); rail = m; };
+  const BIG = {
+    globe: { load: () => XMAS.film.load('globe'), ready: () => XMAS.film.ready('globe'), play: (o) => XMAS.film.play('globe', o) },
+    train: { load: () => loadRail().catch(() => {}), ready: () => Boolean(rail), play: (o) => rail.play(o) }
+  };
+  Object.values(BIG).forEach((b) => b.load());
+  const stopBig = (fade) => { XMAS.film.stop(fade); if (rail) rail.stop(fade); };
 
   XMAS.cine = {
     /* Is there a scene for this, and is everything it needs here? */
-    can: (kind, n) => (FILM[kind] ? !reduce.matches && n === 4 && XMAS.film.ready(FILM[kind]) : Boolean(SCENES[kind]) && !reduce.matches && n >= 2 && n <= 4 && loaded.every((i) => i.complete && i.naturalWidth)),
+    can: (kind, n) => (BIG[kind] ? !reduce.matches && n === 4 && BIG[kind].ready() : Boolean(SCENES[kind]) && !reduce.matches && n >= 2 && n <= 4 && loaded.every((i) => i.complete && i.naturalWidth)),
     /* o: { names, winner, item, status(n, text), sp(type, data) }. Resolves true when the winner is out,
        false if the draw was left half way. */
     async play(kind, o) {
       destroy(cur); cur = null;
       const order = XMAS.random.shuffle(o.names.filter((n) => n !== o.winner));   // who drops out, and when
-      if (FILM[kind]) {
-        A().carols.duck(0);                                       // the film has its own music
-        try { return await XMAS.film.play(FILM[kind], { ...o, order }); } catch (e) { console.error(e); XMAS.film.stop(); return true; }
+      if (BIG[kind]) {
+        A().carols.duck(0);                                       // these have their own music
+        try { return await BIG[kind].play({ ...o, order }); } catch (e) { console.error(e); stopBig(); return true; }
       }
       const sc = cur = create(kind);
       try {
@@ -630,13 +447,16 @@
         return true;                                          // the winner stands; go straight to the card
       }
     },
+    /* For the "Watch a scene" buttons: wait until a big scene can play. */
+    big: (kind) => Boolean(BIG[kind]),
+    async prepare(kind) { BIG[kind].load(); for (let i = 0; i < 240 && !BIG[kind].ready(); i++) await new Promise((r) => setTimeout(r, 250)); return BIG[kind].ready(); },
     /* Fade away over the winner's card. */
     outro() {
-      XMAS.film.stop(1.2);
+      stopBig(1.5);
       const sc = cur; cur = null;
       if (!sc || sc.dead) return;
       gsap.to(sc.root, { opacity: 0, duration: 0.8, delay: 0.2, onComplete: () => destroy(sc) });
     },
-    stop() { XMAS.film.stop(); destroy(cur); cur = null; A().stopHeartbeat(); }
+    stop() { stopBig(); destroy(cur); cur = null; A().stopHeartbeat(); }
   };
 })();
