@@ -1,6 +1,6 @@
 /* Soundscape, synthesized with Web Audio: heartbeat, soft power-downs, roulette ticks,
    celesta-style bells and sleigh bells, all through a gentle reverb and compressor.
-   No looping music. */
+   A soft medley of public-domain carols plays underneath and steps back for the tense moments. */
 (function () {
   let ctx = null;
   let master = null;   // dry + wet sum → compressor → out
@@ -118,54 +118,169 @@
     o.start(t); o.stop(t + dur + 0.05);
   }
 
+  /* A struck piece of glass: a few clashing overtones that die at different speeds. */
+  function ping(freq, t, { gain = 0.03, decay = 0.2, pan = 0, wet = 0.35 } = {}) {
+    let out = master, p = null;
+    if (ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = pan; }
+    const bus = ctx.createGain();
+    if (p) { bus.connect(p); out = p; } else out = bus;
+    route(out, wet);
+    [[1, 1, 1], [2.32, 0.55, 0.6], [4.25, 0.3, 0.35]].forEach(([m, a, d]) => {
+      const f = freq * m * (0.995 + Math.random() * 0.01);
+      if (f > 16000) return;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f;
+      env(g, t, gain * a, 0.001, decay * d);
+      o.connect(g).connect(bus);
+      o.start(t); o.stop(t + decay * d + 0.05);
+    });
+  }
+  const snap = (t, gain, freq = 6500) => noise(t, 0.008, { type: 'highpass', freq, q: 0.7, gain, wet: 0.2, attack: 0.0005 });
+
+  /* ---------- Background carols ----------
+     "Silent Night", "We Wish You a Merry Christmas", "Deck the Halls" and "Jingle Bells" (all public domain).
+     Tunes are note+beats; chords are name+beats. */
+  const TUNES = {
+    silent: { beat: 0.46, tune: 'G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1.5 G4:.5 E4:1 G4:1.5 F4:.5 D4:1 C4:6',
+      chords: 'C:6 C:6 G:6 C:6 F:6 C:6 F:6 C:6 G:6 C:6 C:3 G:3 C:6' },
+    wish: { beat: 0.36, tune: 'D4:1 G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 E4:1 E4:1 E4:1 A4:1 A4:.5 B4:.5 A4:.5 G4:.5 F#4:1 D4:1 D4:1 B4:1 B4:.5 C5:.5 B4:.5 A4:.5 G4:1 E4:1 D4:.5 D4:.5 E4:1 A4:1 F#4:1 G4:3',
+      chords: '-:1 G:3 C:3 A:3 D:3 B:3 Em:3 C:2 D:1 G:3' },
+    deck: { beat: 0.34, tune: 'G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 D4:.5 E4:.5 F4:.5 D4:.5 E4:1.5 D4:.5 C4:1 B3:1 C4:2 D4:1.5 E4:.5 F4:1 D4:1 E4:1.5 F4:.5 G4:1 D4:1 E4:.5 F#4:.5 G4:1 A4:.5 B4:.5 C5:1 B4:1 A4:1 G4:2 G4:1.5 F4:.5 E4:1 D4:1 C4:1 D4:1 E4:1 C4:1 A4:.5 A4:.5 A4:.5 A4:.5 G4:1.5 F4:.5 E4:1 D4:1 C4:2',
+      chords: 'C:4 C:4 G:2 C:2 G:2 C:2 G:4 C:2 G:2 C:2 D:2 D:2 G:2 C:4 C:4 F:2 C:2 G:2 C:2', shake: true },
+    jingle: { beat: 0.28, tune: 'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4',
+      chords: 'C:4 C:4 C:4 C:4 F:4 C:4 D:4 G:4 C:4 C:4 C:4 C:4 F:4 C:4 G:4 C:4', shake: true }
+  };
+  const ORDER = ['silent', 'wish', 'deck', 'jingle'];
+  const CHORD = { C: [48, 60, 64, 67], D: [50, 62, 66, 69], Em: [52, 59, 64, 67], F: [53, 60, 65, 69], G: [43, 59, 62, 67], A: [45, 61, 64, 69], B: [47, 59, 63, 66] };
+  const SEMI = { C: 0, D: 2, E: 4, F: 5, 'F#': 6, G: 7, A: 9, B: 11 };
+  const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+  const midiOf = (n) => SEMI[n.slice(0, -1)] + (Number(n.slice(-1)) + 1) * 12;
+  const FULL = 1.1;
+
+  const carols = (() => {
+    let bus = null, timer = null, queue = [], at = 0, next = 0, holdTimer = null;
+    let on = true;
+    try { on = localStorage.getItem('soonxmas25.carols') !== 'off'; } catch (e) { /* private mode */ }
+
+    function voice(freq, t, dur, gain, type, attack, release, wet) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + attack);
+      g.gain.setTargetAtTime(gain * wet, t + attack, dur * 0.45);
+      g.gain.setTargetAtTime(0.0001, t + dur, release / 3);
+      o.connect(g).connect(bus);
+      o.start(t); o.stop(t + dur + release * 2);
+    }
+    /* Lay one tune out as timed events. */
+    function score(name) {
+      const s = TUNES[name], ev = [];
+      let b = 0;
+      s.tune.split(' ').forEach((x) => {
+        const [n, d] = x.split(':'), f = hz(midiOf(n)), len = Number(d) * s.beat;
+        ev.push({ t: b, play: (t) => {                                  // the tune: a soft celesta
+          voice(f, t, Math.max(0.35, len), 0.075, 'sine', 0.012, 0.7, 0.3);
+          voice(f * 2, t, 0.18, 0.018, 'sine', 0.004, 0.25, 0.2);
+          voice(f * 3.01, t, 0.08, 0.006, 'sine', 0.003, 0.15, 0.2);
+        } });
+        b += len;
+      });
+      const end = b;
+      let c = 0;
+      s.chords.split(' ').forEach((x) => {
+        const [n, d] = x.split(':'), len = Number(d) * s.beat, notes = CHORD[n];
+        if (notes) {
+          ev.push({ t: c, play: (t) => {                                // warm pad and a plucked bass
+            notes.slice(1).forEach((m) => voice(hz(m), t, len, 0.016, 'triangle', 0.3, 0.6, 0.8));
+            voice(hz(notes[0]), t, Math.min(len, 1.2), 0.06, 'sine', 0.02, 0.4, 0.3);
+          } });
+        }
+        c += len;
+      });
+      if (s.shake) for (let k = 0; k < end; k += s.beat) {
+        const strong = Math.round(k / s.beat) % 2 === 0;
+        ev.push({ t: k, play: (t) => { const f = ctx.createBiquadFilter(), g = ctx.createGain(), src = ctx.createBufferSource();
+          src.buffer = shaker(); f.type = 'bandpass'; f.frequency.value = 8400; f.Q.value = 2.5; g.gain.value = strong ? 0.035 : 0.016;
+          src.connect(f).connect(g).connect(bus); src.start(t); } });
+      }
+      return { ev: ev.sort((x, y) => x.t - y.t), length: end + 1.6 };
+    }
+    let shakerBuf = null;
+    function shaker() {
+      if (shakerBuf) return shakerBuf;
+      const len = Math.floor(ctx.sampleRate * 0.09);
+      shakerBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = shakerBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+      return shakerBuf;
+    }
+    let current = null;
+    function pump() {
+      const now = ctx.currentTime;
+      if (!current || at >= current.ev.length && now + 1.2 >= next) {
+        const name = queue.length ? queue.shift() : ORDER[0];
+        if (!queue.length) queue = ORDER.slice(ORDER.indexOf(name) + 1).concat(ORDER.slice(0, ORDER.indexOf(name) + 1));
+        current = score(name);
+        current.t0 = Math.max(now + 0.1, next);
+        next = current.t0 + current.length;
+        at = 0;
+      }
+      while (at < current.ev.length && current.t0 + current.ev[at].t < now + 1.2) {
+        const e = current.ev[at++];
+        if (current.t0 + e.t > now - 0.05) e.play(current.t0 + e.t);
+      }
+    }
+    return {
+      get on() { return on; },
+      start() {
+        if (!on || timer || !ensure()) return;
+        bus = ctx.createGain();
+        bus.gain.setValueAtTime(0.0001, ctx.currentTime);
+        bus.gain.setTargetAtTime(FULL, ctx.currentTime, 0.8);
+        bus.connect(master);
+        const send = ctx.createGain(); send.gain.value = 0.55; bus.connect(send).connect(verb);
+        current = null; next = 0;
+        pump();
+        timer = setInterval(pump, 250);
+      },
+      stop() {
+        if (!timer) return;
+        clearInterval(timer); timer = null;
+        const b = bus; bus = null;
+        b.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
+        setTimeout(() => b.disconnect(), 900);
+      },
+      /* Step back to `level` (0–1); with `seconds`, come back up by itself. */
+      duck(level, seconds) {
+        if (!bus) return;
+        clearTimeout(holdTimer);
+        bus.gain.cancelScheduledValues(ctx.currentTime);
+        bus.gain.setTargetAtTime(Math.max(0.0001, level * FULL), ctx.currentTime, level < 1 ? 0.25 : 1.2);
+        if (seconds) holdTimer = setTimeout(() => this.duck(1), seconds * 1000);
+      },
+      /* Cut to a particular carol. */
+      play(name, delay = 0) {
+        if (!on || !ensure()) return;
+        this.stop();
+        queue = [name];
+        setTimeout(() => this.start(), delay * 1000);
+      },
+      toggle() {
+        on = !on;
+        try { localStorage.setItem('soonxmas25.carols', on ? 'on' : 'off'); } catch (e) { /* private mode */ }
+        if (on) this.start(); else this.stop();
+        return on;
+      }
+    };
+  })();
+
   const C_MAJ = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093];
   const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.7, 1318.5, 1568, 1760];
 
-  let music = null;    // the music box's own volume knob, so it can be stopped mid-tune
-
   const api = {
-    /* The music box: the chorus of "Jingle Bells" (1857, public domain), with soft sleigh bells. */
-    carol(delay = 0) {
-      if (!ensure()) return;
-      this.stopCarol();
-      music = ctx.createGain();
-      music.connect(master);
-      const send = ctx.createGain(); send.gain.value = 0.5; music.connect(send).connect(verb);
-      const t0 = ctx.currentTime + 0.05 + delay, beat = 0.27;
-      const N = { C: 1046.5, D: 1174.7, E: 1318.5, F: 1396.9, G: 1568 };
-      const line = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4';
-      const note = (freq, at, len, gain) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = 'sine'; o.frequency.value = freq;
-        env(g, at, gain, 0.005, len);
-        o.connect(g).connect(music);
-        o.start(at); o.stop(at + len + 0.1);
-      };
-      let at = t0;
-      line.split(' ').forEach((n) => {
-        const f = N[n[0]], d = Number(n.slice(1)) * beat;
-        note(f, at, Math.max(0.5, d * 1.4), 0.07);
-        note(f * 3, at, 0.25, 0.008);
-        at += d;
-      });
-      const bass = [130.8, 130.8, 130.8, 130.8, 174.6, 130.8, 146.8, 196, 130.8, 130.8, 130.8, 130.8, 174.6, 130.8, 196, 130.8];
-      bass.forEach((f, i) => { note(f * 2, t0 + i * 4 * beat, 1.1, 0.035); note(f * 3, t0 + (i * 4 + 2) * beat, 0.8, 0.018); });
-      for (let s = 0; s < 64; s++) {                                        // sleigh bells on the beat
-        const src = ctx.createBufferSource(), len = Math.floor(ctx.sampleRate * 0.07);
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-        const f = ctx.createBiquadFilter(), g = ctx.createGain();
-        src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 8200; f.Q.value = 3; g.gain.value = s % 2 ? 0.02 : 0.045;
-        src.connect(f).connect(g).connect(music);
-        src.start(t0 + s * beat);
-      }
-    },
-    stopCarol() {
-      if (!music) return;
-      const m = music; music = null;
-      m.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.1);
-      setTimeout(() => m.disconnect(), 600);
-    },
+    carols,
+    /* The winners' table: straight to "Jingle Bells". */
+    carol(delay = 0) { carols.play('jingle', delay); },
 
     /* The 1st prize: a timpani roll into a cymbal crash. */
     crash() {
@@ -244,6 +359,7 @@
     /* Heartbeat that can speed up; stops on demand. */
     heartbeat(bpm = 66) {
       if (!ensure()) return;
+      carols.duck(0.16);
       if (heart) { heart.bpm = bpm; return; }
       heart = { bpm, timer: null };
       const beat = () => {
@@ -263,6 +379,7 @@
     /* Low tension drone whose filter opens as `level` (0–1) rises. */
     tension(level) {
       if (!ensure()) return;
+      carols.duck(0.12);
       const t = ctx.currentTime;
       if (!pad) {
         const filter = ctx.createBiquadFilter();
@@ -295,6 +412,7 @@
     /* The star lights: sleigh bells, a celesta run and a warm chord. */
     celebrate(grand = false) {
       if (!ensure()) return;
+      carols.duck(0.14, grand ? 8 : 5);
       const t = ctx.currentTime + 0.03;
       C_MAJ.forEach((f, i) => bell(f, t + i * 0.085, { gain: 0.11, decay: 2.4, wet: 0.6 }));
       if (grand) [2093, 2637, 3136].forEach((f, i) => bell(f, t + 0.7 + i * 0.12, { gain: 0.07, decay: 2.6 }));
@@ -359,26 +477,33 @@
       bell(392, t + 0.02, { gain: 0.04, decay: 2.4, wet: 0.8 });
     },
 
-    /* Glass starting to crack. */
+    /* Glass starting to crack: one sharp snap, then a few tiny ones as the line runs on. */
     crack(intensity = 1) {
       if (!ensure()) return;
-      const t = ctx.currentTime + 0.01;
-      const n = 3 + Math.round(intensity * 4);
-      for (let i = 0; i < n; i++) {
-        noise(t + i * (0.018 + Math.random() * 0.03), 0.02, { freq: 3500 + Math.random() * 4000, q: 5, gain: 0.08 + intensity * 0.06, wet: 0.25 });
-      }
-      bell(2400 + Math.random() * 1200, t, { gain: 0.025, decay: 0.5, wet: 0.4 });
+      const t = ctx.currentTime + 0.01, pan = (Math.random() - 0.5) * 0.5;
+      snap(t, 0.28 + intensity * 0.3, 3800);
+      const n = 2 + Math.round(intensity * 5);
+      for (let i = 0, d = 0.012; i < n; i++, d += 0.008 + Math.random() * 0.028) snap(t + d, (0.08 + intensity * 0.16) * (1 - i / (n + 2)), 5000 + Math.random() * 3000);
+      ping(1900 + Math.random() * 900, t, { gain: 0.035 + intensity * 0.02, decay: 0.3, pan });
+      thump(t, { freq: 170, gain: 0.1 + intensity * 0.1, dur: 0.05 });
     },
 
-    /* A glass ornament smashing. */
-    shatter() {
+    /* A glass ornament bursting: the hit, then pieces ringing as they fly and as they land. */
+    shatter(power = 1) {
       if (!ensure()) return;
-      const t = ctx.currentTime + 0.01;
-      noise(t, 0.35, { type: 'highpass', freq: 2500, gain: 0.35, wet: 0.4 });
-      noise(t, 0.12, { freq: 1800, q: 1, gain: 0.3, wet: 0.2 });
-      thump(t, { freq: 80, gain: 0.45, dur: 0.25 });
-      for (let i = 0; i < 16; i++) {
-        bell(2500 + Math.random() * 2500, t + 0.05 + Math.random() * 0.9, { gain: 0.02 + Math.random() * 0.03, decay: 0.35 + Math.random() * 0.5, wet: 0.5 });
+      const t = ctx.currentTime + 0.005;
+      snap(t, 0.8, 2500);
+      noise(t, 0.09, { type: 'lowpass', freq: 3800, gain: 0.45 * power, wet: 0.3, attack: 0.001 });
+      noise(t + 0.005, 0.45, { type: 'highpass', freq: 4200, gain: 0.17 * power, wet: 0.5, attack: 0.003 });
+      thump(t, { freq: 76, gain: 0.55 * power, dur: 0.32 });
+      for (let i = 0; i < 26 * power; i++) {                       // in the air
+        const k = Math.pow(Math.random(), 1.8);
+        ping(2100 + Math.random() * 4200, t + 0.01 + k * 0.6, { gain: (0.012 + Math.random() * 0.028) * (1 - k * 0.5), decay: 0.07 + Math.random() * 0.3, pan: (Math.random() - 0.5) * 1.4 });
+      }
+      for (let i = 0; i < 30 * power; i++) {                       // hitting the floor
+        const at = t + 0.75 + Math.pow(Math.random(), 1.3) * 0.95;
+        ping(3200 + Math.random() * 4800, at, { gain: 0.007 + Math.random() * 0.017, decay: 0.03 + Math.random() * 0.09, pan: (Math.random() - 0.5) * 1.6 });
+        if (i % 3 === 0) snap(at, 0.05, 7000);
       }
     },
 
@@ -548,13 +673,10 @@
     /* Both finalists exploding together. */
     bigBurst() {
       if (!ensure()) return;
+      this.shatter(1.2);
       const t = ctx.currentTime + 0.01;
-      thump(t, { freq: 42, gain: 0.9, dur: 0.9 });
-      noise(t, 0.6, { type: 'highpass', freq: 2000, gain: 0.45, wet: 0.5 });
-      noise(t, 0.25, { freq: 1200, q: 0.8, gain: 0.4, wet: 0.3 });
-      for (let i = 0; i < 26; i++) {
-        bell(2200 + Math.random() * 3200, t + 0.03 + Math.random() * 0.5, { gain: 0.02 + Math.random() * 0.03, decay: 0.3 + Math.random() * 0.4, wet: 0.6 });
-      }
+      thump(t, { freq: 40, gain: 0.5, dur: 1.2 });
+      noise(t, 1.6, { type: 'lowpass', freq: 240, gain: 0.2, wet: 0.7 });
     },
 
     /* Cut every sound to dead silence (reverb tails included); restore() brings it back. */
@@ -569,6 +691,7 @@
     restore() {
       if (!ctx || !api._out) return;
       silenced = false;
+      carols.duck(1);
       api._out.gain.cancelScheduledValues(ctx.currentTime);
       api._out.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.02);
     },
@@ -591,7 +714,7 @@
       });
     },
 
-    stopAll() { this.stopCarol(); this.stopHeartbeat(); this.stopTension(0.3); if (silenced) this.restore(); },
+    stopAll() { carols.duck(1); this.stopHeartbeat(); this.stopTension(0.3); if (silenced) this.restore(); },
 
     isMuted: () => muted,
     setMuted(m) {
@@ -602,4 +725,8 @@
   };
 
   XMAS.audio = api;
+  /* Browsers only allow sound after a click or a key press: the carols begin with the first one. */
+  const begin = () => { removeEventListener('pointerdown', begin); removeEventListener('keydown', begin); carols.start(); };
+  addEventListener('pointerdown', begin);
+  addEventListener('keydown', begin);
 })();

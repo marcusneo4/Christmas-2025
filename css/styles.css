@@ -329,7 +329,7 @@ textarea::placeholder { color: var(--dim); }
 }
 .star.lit canvas { transform: scale(1.3); filter: brightness(1.75) saturate(1.1) drop-shadow(0 0 26px rgba(255, 213, 107, .95)); }
 .star.lit .halo { opacity: 1; background: radial-gradient(circle, rgba(255, 224, 140, .75), transparent 62%); animation: none; transform: scale(1.5); transition: transform .8s, opacity .8s; }
-.star.lit .rays { opacity: 1; animation: spin 14s linear infinite; }
+.star.lit .rays { opacity: 1; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* spectator join card */
@@ -428,12 +428,12 @@ textarea::placeholder { color: var(--dim); }
 .cracks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; overflow: visible; }
 .cracks path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .ck-sh path { stroke: rgba(0, 0, 0, .5); }
-.ck-hl path { stroke: rgba(255, 255, 255, .93); }
+.ck-hl path { stroke: rgba(255, 255, 255, .86); }
+.ck-fc path { stroke: rgba(255, 255, 255, .25); stroke-width: .5; }
 .ck-gl circle { fill: #fff; opacity: 0; animation: glint 1.8s ease-in-out infinite; }
 @keyframes glint { 0%, 100% { opacity: 0; } 40% { opacity: .95; } 60% { opacity: .2; } }
-.cracks[data-level="4"] .ck-hl, .cracks[data-level="5"] .ck-hl { filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, .8)); }
-.hang.critical .ck-hl { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--c) 70%, #fff)) drop-shadow(0 0 7px var(--c)); }
-.hang.critical .ck-hl path { stroke: #fffaf0; }
+.hang.critical .ck-hl { filter: drop-shadow(0 0 2.5px color-mix(in srgb, var(--c) 40%, #fff)); }
+.hang.critical .ck-hl path { stroke: #fff; }
 .hang.critical .glass { animation: strain .16s steps(2) infinite; }
 @keyframes strain { 0% { transform: translate(.6px, -.4px); } 100% { transform: translate(-.6px, .5px); } }
 .beam.show ~ .finals .hang:not(.lit) .glass { filter: brightness(.58) saturate(.8) drop-shadow(0 28px 34px rgba(0, 0, 0, .6)); }
@@ -640,3 +640,5 @@ html.reduce-motion .night b { animation: none; }
 .gleam { position: absolute; left: -10%; right: -10%; bottom: 48%; height: 130%; opacity: 0; transform-origin: 50% 100%; background: radial-gradient(ellipse 46% 100% at 50% 100%, rgba(255, 238, 180, .95), rgba(255, 205, 100, .35) 45%, transparent 72%); mix-blend-mode: screen; z-index: 1; }
 .rv-gift { position: relative; width: 206px; }
 .gshut { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: contain; filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .5)); }
+#carol-btn.off { opacity: .45; }
+#carol-btn.off svg { filter: grayscale(1); }

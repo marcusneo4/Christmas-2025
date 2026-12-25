@@ -249,16 +249,13 @@
     if (Math.abs(glow - glowShown) > 0.004) { glowShown = glow; treeLit.style.opacity = glow.toFixed(3); }
   }
 
-  /* The star turns slowly; faster and brighter once a winner lights it. 90 frames make half a turn. */
+  /* The star is still and front-on: drawn once, as soon as the picture has loaded. */
   const starCv = $('star3d'), starG = starCv.getContext('2d');
-  let starAt = 0, starDrawn = -1;
-  function drawStar(now, dt) {
-    if (!reduce.matches) starAt += dt * (star.classList.contains('lit') ? 30 : 11);
-    const f = Math.floor(starAt) % 90;
-    if (f === starDrawn || !XMAS.art.ready('star')) return;
-    starDrawn = f;
-    starG.clearRect(0, 0, 252, 252);
-    starG.drawImage(XMAS.art.img.star, (f % 10) * 252, Math.floor(f / 10) * 252, 252, 252, 0, 0, 252, 252);
+  let starDrawn = false;
+  function drawStar() {
+    if (starDrawn || !XMAS.art.ready('star')) return;
+    starDrawn = true;
+    starG.drawImage(XMAS.art.img.star, 0, 0, 252, 252, 0, 0, 252, 252);
   }
 
   /* ---------- Render loop ---------- */
@@ -273,7 +270,7 @@
     const cx = gsap.getProperty(camera, 'x') || 0;
     const cy = gsap.getProperty(camera, 'y') || 0;
     const cs = gsap.getProperty(camera, 'scaleX') || 1;
-    drawStar(now, dt);
+    drawStar();
     glowTree(dt);
     if (Math.abs(cs - nightZoom) > 0.002) { nightZoom = cs; night.children[0].style.transform = night.children[1].style.transform = `translate(${(cx * 0.03).toFixed(1)}px, ${(cy * 0.02).toFixed(1)}px) scale(${(1 + (cs - 1) * 0.1).toFixed(4)})`; }
     lg.setTransform(px, 0, 0, px, 0, 0);
@@ -1061,7 +1058,8 @@
     XMAS.fx.clear();                                 // under the flash: no broken glass over the winner's card
     const sr = star.getBoundingClientRect();
     XMAS.fx.burst(sr.left + sr.width / 2, sr.top + sr.height / 2, grand ? 340 : 200);
-    if (grand) { XMAS.fx.rain(360); XMAS.fx.sleigh(2.2); A().crash(); }
+    if (grand) { XMAS.fx.rain(360); XMAS.fx.sleigh(2.2, 8, 1.25); A().crash(); }
+    else XMAS.fx.sleigh(1.4, 7, 0.7, 0.07);
   }
 
   /* ---------- The show ---------- */

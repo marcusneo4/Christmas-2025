@@ -486,6 +486,10 @@
     soundBtn.setAttribute('aria-label', on ? 'Sound on (M)' : 'Sound off (M)');
     soundBtn.querySelector('use').setAttribute('href', on ? '#i-sound' : '#i-mute');
   }
+  const carolBtn = $('carol-btn');
+  function renderCarols(on) { carolBtn.setAttribute('aria-pressed', String(on)); carolBtn.classList.toggle('off', !on); carolBtn.title = on ? 'Turn carols off (C)' : 'Turn carols on (C)'; }
+  renderCarols(XMAS.audio.carols.on);
+  carolBtn.addEventListener('click', () => { XMAS.audio.unlock(); renderCarols(XMAS.audio.carols.toggle()); carolBtn.blur(); });
   function toggleSound() { XMAS.audio.unlock(); XMAS.audio.setMuted(!XMAS.audio.isMuted()); renderSound(); }
   soundBtn.addEventListener('click', toggleSound);
 
@@ -496,6 +500,7 @@
     if (e.repeat) { if (current === 'draw' || current === 'results') e.preventDefault(); return; }   // a held key or sticky clicker must not run ahead
     const k = e.key;
     if (k === 'm' || k === 'M') { toggleSound(); return; }
+    if (k === 'c' || k === 'C') { XMAS.audio.unlock(); renderCarols(XMAS.audio.carols.toggle()); return; }
     if (current === 'draw') {
       if (k === ' ' || k === 'Enter' || k === 'ArrowRight' || k === 'PageDown') {
         e.preventDefault();

@@ -10,7 +10,8 @@
   const SIZE = 220, C = SIZE / 2, R = SIZE / 2;
   const RINGS = [22, 46, 78, 112];
   const REACH = [0, 36, 50, 82, 999, 999];
-  const WIDTH = [0, 1.15, 1.45, 1.75, 2.1, 2.4];
+  const WIDTH = [0, 0.9, 1.1, 1.3, 1.5, 1.75];
+  let uid = 0;
   const rnd = () => Math.random();
 
   function el(tag, attrs, parent) {
@@ -18,6 +19,22 @@
     for (const k in attrs) n.setAttribute(k, attrs[k]);
     if (parent) parent.appendChild(n);
     return n;
+  }
+
+  /* A flat crack drawn onto a ball: it bunches up towards the rim and can never leave it. */
+  function warp(p) {
+    const dx = p.x - C, dy = p.y - C, d = Math.hypot(dx, dy);
+    if (d < 0.01) return { x: p.x, y: p.y };
+    const k = (R * 0.985 * Math.sin(Math.min(Math.PI / 2, d / R))) / d;
+    return { x: C + dx * k, y: C + dy * k };
+  }
+  function densify(pts) {
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 6));
+      for (let k = 1; k <= n; k++) out.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
+    }
+    return out;
   }
 
   function polyline(pts) {
@@ -34,7 +51,7 @@
       const len = step * (0.6 + rnd() * 0.8);
       x += Math.cos(ang) * len; y += Math.sin(ang) * len; d += len;
       pts.push({ x, y, d });
-      if (Math.hypot(x - C, y - C) > R + 14) break;
+      if (Math.hypot(x - C, y - C) > R * 1.56) break;
     }
     return pts;
   }
@@ -67,13 +84,6 @@
     return { x: last.x, y: last.y };
   }
 
-  function clampToCircle(p) {
-    const dx = p.x - C, dy = p.y - C;
-    const d = Math.hypot(dx, dy);
-    if (d <= R) return p;
-    return { x: C + (dx / d) * R, y: C + (dy / d) * R };
-  }
-
   function area(poly) {
     let a = 0;
     for (let i = 0; i < poly.length; i++) {
@@ -87,9 +97,17 @@
     const old = glassEl.querySelector('.cracks');
     if (old) old.remove();
     const svg = el('svg', { class: 'cracks', viewBox: `0 0 ${SIZE} ${SIZE}`, 'aria-hidden': 'true' });
-    const shadow = el('g', { class: 'ck-sh', transform: 'translate(.9 1.3)' }, svg);
-    const light = el('g', { class: 'ck-hl' }, svg);
-    const glints = el('g', { class: 'ck-gl' }, svg);
+    const id = 'ck' + ++uid;
+    const defs = el('defs', {}, svg);
+    el('circle', { cx: C, cy: C, r: R - 1.5 }, el('clipPath', { id: id + 'c' }, defs));
+    const fade = el('radialGradient', { id: id + 'f', gradientUnits: 'userSpaceOnUse', cx: C, cy: C, r: R }, defs);
+    [[0, '#fff'], [0.72, '#fff'], [1, '#555']].forEach(([o, c]) => el('stop', { offset: o, 'stop-color': c }, fade));
+    el('rect', { x: 0, y: 0, width: SIZE, height: SIZE, fill: `url(#${id}f)` }, el('mask', { id: id + 'm' }, defs));
+    const ball = el('g', { mask: `url(#${id}m)` }, el('g', { 'clip-path': `url(#${id}c)` }, svg));
+    const facets = el('g', { class: 'ck-fc' }, ball);
+    const shadow = el('g', { class: 'ck-sh', transform: 'translate(.8 1.1)' }, ball);
+    const light = el('g', { class: 'ck-hl' }, ball);
+    const glints = el('g', { class: 'ck-gl' }, ball);
     glassEl.appendChild(svg);
 
     // impact point, off-centre
@@ -150,16 +168,42 @@
 
     let level = 0;
 
-    function draw(pts, width, delay, dur) {
-      if (pts.length < 2) return;
-      const d = polyline(pts);
-      const a = el('path', { d, pathLength: 1, 'stroke-width': width + 1.4 }, shadow);
+    function stroke(pts, width, delay, dur) {
+      const d = polyline(densify(pts).map(warp));
+      const a = el('path', { d, pathLength: 1, 'stroke-width': width + 1.1 }, shadow);
       const b = el('path', { d, pathLength: 1, 'stroke-width': width }, light);
-      const vars = { strokeDashoffset: 0, duration: dur, delay, ease: 'power1.out' };
+      const vars = { strokeDashoffset: 0, duration: dur, delay, ease: 'none' };
       if (window.gsap) { gsap.to([a, b], vars); } else { a.style.strokeDashoffset = 0; b.style.strokeDashoffset = 0; }
     }
+    /* Long cracks are thick where they start and hair-thin where they run out. */
+    function draw(pts, width, delay, dur) {
+      if (pts.length < 2) return;
+      const from = pts[0].d, to = pts[pts.length - 1].d;
+      if (from === undefined || to - from < 30) { stroke(pts, width, delay, dur); return; }
+      for (let i = 0; i < 3; i++) {
+        const part = slice(pts, from + (to - from) * i / 3, from + (to - from) * (i + 1) / 3);
+        if (part.length > 1) stroke(part, width * (1.15 - i * 0.33), delay + dur * i / 3, dur / 3);
+      }
+    }
 
-    function glint(x, y, delay) {
+    /* The crushed spot at the point of impact, and a few facets knocked out of true that catch the light. */
+    function facet(pts, alpha, delay) {
+      const p = el('path', { d: polyline(pts.map(warp)) + 'Z', fill: '#fff', 'fill-opacity': alpha }, facets);
+      if (window.gsap) gsap.from(p, { opacity: 0, duration: 0.12, delay });
+    }
+    function crush(L, delay) {
+      for (let i = 0; i < 4 + L * 2; i++) {
+        const a = rnd() * 6.28, d = rnd() * (3 + L * 1.8), x = ix + Math.cos(a) * d, y = iy + Math.sin(a) * d, s = 1.5 + rnd() * 3.5;
+        facet([0, 1, 2].map((k) => ({ x: x + Math.cos(a + k * 2.1 + rnd()) * s, y: y + Math.sin(a + k * 2.1 + rnd()) * s })), 0.25 + rnd() * 0.45, delay);
+      }
+      for (let i = 0; i < (L >= 3 ? 3 : 0); i++) {
+        const j = Math.floor(rnd() * N), D = 10 + rnd() * 40, A = radials[j].pts, B = radials[(j + 1) % N].pts;
+        facet([pointAt(A, D), pointAt(A, D + 24), pointAt(B, D + 18), pointAt(B, D * 0.8)], 0.05 + rnd() * 0.13, delay + 0.1);
+      }
+    }
+
+    function glint(px, py, delay) {
+      const { x, y } = warp({ x: px, y: py });
       const c = el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 1.6 + rnd() * 1.8 }, glints);
       c.style.animationDelay = (delay + rnd() * 1.2).toFixed(2) + 's';
     }
@@ -195,6 +239,7 @@
           const delay = t0 + b.at / speed;
           draw(b.pts, w * 0.7, delay, 0.12 + rnd() * 0.2);
         });
+        if (L >= 2) crush(L, t0);
         if (L === 4) star2.forEach((pts) => draw(pts, w * 0.85, t0 + 0.15, 0.25));
         if (L >= 3) {
           for (let g = 0; g < (L === 5 ? 9 : 3); g++) {
@@ -216,18 +261,18 @@
       for (let i = 0; i < N; i++) {
         const A = radials[i].pts, B = radials[(i + 1) % N].pts;
         for (let k = 0; k < D.length - 1; k++) {
-          const poly = [pointAt(A, D[k]), pointAt(A, D[k + 1]), pointAt(B, D[k + 1]), pointAt(B, D[k])].map(clampToCircle);
+          const flat = [pointAt(A, D[k]), pointAt(A, D[k + 1]), pointAt(B, D[k + 1]), pointAt(B, D[k])];
+          if (k === D.length - 2) {                                   // follow the rim between the two cracks
+            const m = { x: (flat[1].x + flat[2].x) / 2 - C, y: (flat[1].y + flat[2].y) / 2 - C }, h = Math.hypot(m.x, m.y) || 1;
+            flat.splice(2, 0, { x: C + m.x / h * R * 1.6, y: C + m.y / h * R * 1.6 });
+          }
+          const poly = flat.map(warp);
           const ar = area(poly);
           if (ar < 12) continue;
-          if (ar > 450) {
-            const tris = [[poly[0], poly[1], poly[2]], [poly[0], poly[2], poly[3]]];
-            tris.forEach((t) => {
-              if (area(t) > 600) {
-                const m = { x: (t[0].x + t[1].x + t[2].x) / 3 + (rnd() - 0.5) * 6, y: (t[0].y + t[1].y + t[2].y) / 3 + (rnd() - 0.5) * 6 };
-                out.push([t[0], t[1], m], [t[1], t[2], m], [t[2], t[0], m]);
-              } else out.push(t);
-            });
-          } else out.push(poly);
+          // chunky, uneven pieces: only the big ones snap in two
+          if (poly.length === 5) out.push([poly[0], poly[1], poly[2]], [poly[0], poly[2], poly[3], poly[4]]);
+          else if (ar > 900) out.push([poly[0], poly[1], poly[2]], [poly[0], poly[2], poly[3]]);
+          else out.push(poly);
         }
       }
       return out;
@@ -235,7 +280,7 @@
 
     return {
       get level() { return level; },
-      impact: { x: ix, y: iy },
+      impact: warp({ x: ix, y: iy }),
       setLevel,
       add(n = 1, opts) { return setLevel(level + n, opts); },
       cells,
