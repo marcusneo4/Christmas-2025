@@ -92,3 +92,20 @@ def wish(t0,q,g=1):
     play(WISH,t0,q,lambda m,t,d:bow(m-12,t,d,.09*g,2600))
     for b,c,d in WCH: put(strings(CHD[c],d*q*.9,.05,.4,2000),t0+b*q,.16*g,0,.45); boom(t0+b*q,.22*g,80,.4)
     return t0+24*q
+GOOD='D5:1 G5:1 G5:1 G5:1 F#5:2 F#5:1 G5:1 F#5:1 E5:1 D5:2 A5:1 B5:1 A5:1 G5:1 D6:1 D5:1 D5:.5 D5:.5 E5:1 A5:1 F#5:1 G5:2'
+GCH=[(1,'G',3),(4,'D',3),(7,'A',3),(10,'D',3),(13,'G',3),(16,'G',3),(19,'C',1.5),(20.5,'D',1.5),(22,'G',2)]
+def verse(tune,chords,t0,q,g=1,big=False):
+    for o,k in((12,.12),(0,.10))+(((24,.05),) if big else ()): play(tune,t0,q,lambda m,t,d:put(box(hz(m+o),2.5),t,k*g,rng.uniform(-.3,.3),.45))
+    play(tune,t0,q,lambda m,t,d:(bow(m-12,t,d,.09*g,2600),big and bow(m,t,d,.07*g,3200)))
+    for b,c,d in chords:
+        put(strings(CHD[c],d*q*.9,.05,.4,2000),t0+b*q,.16*g,0,.45); boom(t0+b*q,.22*g,80,.4)
+        for e in range(1,int(d)): put(box(hz(CHD[c][1+e%3]+12),1.4),t0+(b+e)*q,.05*g,.2,.4); 
+    return t0+24*q
+def creak(t0,d,f0=34,f1=70,g=.34):
+    x=ar(d); f=f0+(f1-f0)*np.sin(np.pi*x/d)**1.5+rng.normal(size=len(x))*3; s=sg.sawtooth(2*np.pi*np.cumsum(f)/SR); y=sum(sg.lfilter(*sg.iirpeak(c/(SR/2),9),s) for c in(620,1130,1890,2700)); put(y*np.sin(np.pi*np.minimum(1,x/d))**.6*(.6+.4*np.sin(2*np.pi*3.1*x)),t0,g,0,.45)
+def heartb(t0,t1,g0,g1,s0,s1):
+    t=t0
+    while t<t1: k=(t-t0)/(t1-t0); heart(t,g0+(g1-g0)*k); t+=s0+(s1-s0)*k
+def wah(t0,m,d,g=.13): # a sad little trombone
+    x=ar(d); f=hz(m)*(1-.05*(x/d)**2)*(1+.012*np.sin(2*np.pi*6*x)); s=sg.sawtooth(2*np.pi*np.cumsum(f)/SR); c=500+900*np.abs(np.sin(2*np.pi*2.2*x)); y=lp(s,900)*(.5+.5*np.abs(np.sin(2*np.pi*2.2*x))); put(y*np.minimum(1,x/.03)*np.minimum(1,(d-x)/.08),t0,g,0,.3)
+def stab(t0,notes,g=.26): put(strings(notes,.22,.005,.25,3600),t0,g,0,.4); hit(t0,g*1.7)

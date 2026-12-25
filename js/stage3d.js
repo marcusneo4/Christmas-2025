@@ -53,7 +53,7 @@ export function shots(list) {
 /* ---------- The toy kit ---------- */
 export let kit = null; let loading = null;
 export function load() {
-  loading = loading || new T.GLTFLoader().loadAsync('models/toys.glb?v=2027j').then((g) => {
+  loading = loading || new T.GLTFLoader().loadAsync('models/toys.glb?v=2027k').then((g) => {
     const by = {}; g.scene.children.slice().forEach((o) => { by[o.name] = o; if (!/^flame/.test(o.name)) o.position.set(0, 0, 0); }); kit = by;
   }).catch((e) => { loading = null; throw e; });
   return loading;
@@ -191,7 +191,7 @@ export function scene(d) {
       run.finish = (ok) => { if (!run.done) { run.done = true; resolve(ok); } };
       try {
         const plan = run.plan = d.plan(o), cam = new T.PerspectiveCamera(34, 1920 / 1080, 0.12, 700), made = d.build(plan, renderer, cam), veil = root.querySelector('.film-veil');
-        const show = run.show = (t) => { const v = made.moment(t); veil.style.background = v.white > v.veil ? (d.white || '#25304f') : '#02040c'; veil.style.opacity = Math.max(v.veil, v.white || 0); if (v.draw) v.draw(); else renderer.render(made.S, cam); };
+        const show = run.show = (t) => { const v = made.moment(t); if (o.go && t < 1.8) v.veil = 0; veil.style.background = v.white > v.veil ? (v.tone || d.white || '#25304f') : '#02040c'; veil.style.opacity = Math.max(v.veil, v.white || 0); if (v.draw) v.draw(); else renderer.render(made.S, cam); };
         (d.warm || [1]).forEach(show);                              // draw each place once, so nothing hitches later
         const sound = run.sound = new Audio(d.sound); sound.preload = 'auto'; sound.muted = XMAS.audio.isMuted();
         const cues = d.cues(plan, o).sort((a, b) => a[0] - b[0]);
@@ -211,7 +211,10 @@ export function scene(d) {
           if (raw > 0) { const w = raw > 0.12 ? 0.3 : 0.04; slow = slow * (1 - w) + Math.min(raw, 0.5) * w; if (++seen > (slow > 0.1 ? 6 : 60) && slow > 0.025 && level < 3) { level++; seen = 0; renderer.setPixelRatio([1, 0.8, 0.62, 0.5][level]); if (level === 2 && made.sun) { made.sun.shadow.mapSize.set(1024, 1024); if (made.sun.shadow.map) { made.sun.shadow.map.dispose(); made.sun.shadow.map = null; } } } }
         };
         run.level = () => level;
-        gsap.fromTo(root, { opacity: 0 }, { opacity: 1, duration: 0.8, ease: 'power1.inOut', onComplete: () => { if (!run.dead) run.raf = requestAnimationFrame(tick); } });
+        if (o.go) {                                               // handed over from the tree: ready and waiting behind it, then the tree brings it on
+          show(0); gsap.set(root, { opacity: 0 }); o.built(root);
+          o.go.then(() => { if (run.dead) return; gsap.set(root, { opacity: 1 }); run.raf = requestAnimationFrame(tick); });
+        } else gsap.fromTo(root, { opacity: 0 }, { opacity: 1, duration: 0.8, ease: 'power1.inOut', onComplete: () => { if (!run.dead) run.raf = requestAnimationFrame(tick); } });
       } catch (e) { reject(e); }
     });
   }

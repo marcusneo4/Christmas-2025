@@ -1,18 +1,18 @@
 /* The 2nd prize: the North Pole Express, flat out, with an avalanche behind it.
    Played live in 3D (see stage3d.js). The draw is already decided; the scene only reveals it. */
-import { T, V, clamp, ss, seg, mix, hash, curve, path, travel, kit, shadows, own, many, sign, letter, FONT, canvasTex, halos, reflections, NIGHT, sky, moonlight, weather, sprites, sparks, wob, field, aim, rattle, scene } from './stage3d.js?v=2027j';
+import { T, V, clamp, ss, seg, mix, hash, curve, path, travel, kit, shadows, own, many, sign, letter, FONT, canvasTex, halos, reflections, NIGHT, sky, moonlight, weather, sprites, sparks, wob, field, aim, rattle, scene } from './stage3d.js?v=2027k';
 
 /* ---------- When things happen (seconds) ---------- */
 export const CUE = {
   names: [4.6, 7.0, 9.4, 11.8], back: 14.6, unhook: 18.6, lost: 20.2, mouth: 25.2, dark: 26.6,
-  light: 28.2, out: 29.2, burst: 30.3, cut: 32.1, pip: 32.6, free: 35.0, fork: 37.4, fog: 40.6, station: 42.2,
-  lamps: [43.0, 43.5, 44.0, 44.5, 45.0], stop: 49.0, reveal: 50.3, end: 56.0
+  closeups: [29.4, 30.7, 32.0], flick: 33.3, black: 34.6, glint: 36.6, out: 40.2, count: 40.5, missing: 42.7, pip: 44.4, free: 46.6, fork: 49.0, fog: 52.2,
+  mist: 53.2, station: 69.6, lamps: [70.4, 70.9, 71.4, 71.9, 72.4], stop: 76.4, reveal: 77.8, end: 84.0
 };
 const GAP0 = 4.1, GAP = 4.05, PORTAL = 480;                      // loco to first carriage, carriage to carriage
 
 /* ---------- The journey ---------- */
 const xA = travel([[0, 13], [4.6, 15], [12, 17], [18, 21], [25, 25], [31, 25]], 0, 31), shiftA = PORTAL - xA(CUE.mouth), XA = (t) => xA(t) + shiftA;
-const xB = travel([[24, 25], [29.6, 24], [32.6, 14], [36, 13], [48, 13]], 24, 48), shiftB = -1.6 - xB(CUE.out), XB = (t) => xB(t) + shiftB;
+const xB = travel([[38, 25], [40.6, 24], [44.0, 16], [48, 13], [60, 13]], 38, 60), shiftB = -1.6 - xB(CUE.out), XB = (t) => xB(t) + shiftB;
 const FORK = Math.round(XB(CUE.fork) - GAP0 - 1);
 const zA = (x) => (3 * Math.sin(x / 46) + ss((x - 285) / 60) * 9 * Math.sin(x / 33)) * ss((PORTAL - x) / 55);
 const split = (x) => 13 * ss((x - FORK) / 46);
@@ -28,11 +28,12 @@ const camA = path([
 ]);
 const gapA = curve([[13, -150], [15.2, -74], [16.8, -46], [18.6, -30], [20.2, -18.6], [22.4, -24], [24.6, -28], [26.8, -22]]);   // how far behind the engine the snow is
 // after the tunnel: waiting at the mouth, then beside the engine, then up over the fork
-const camB1 = path([[24, 15.5, 1.3, 7.2, 0, 1.9, 0, 36, 0], [29.0, 14.8, 1.35, 7.4, 1.5, 1.8, 0, 36, 0], [30.2, 13.6, 1.6, 7.8, 0.6, 1.9, 0, 38, 0], [32.4, 13.2, 1.8, 7.9, 0, 2.2, 0, 34, 0]]);
-const camB2 = path([[31, 0.9, 3.9, 6.4, -1.05, 3.2, 0, 32, 0], [CUE.pip, -0.1, 3.75, 5.5, -1.05, 3.25, 0, 29, 0], [34.6, 0.2, 3.7, 5.1, -1.05, 3.28, 0, 28, 0], [35.8, 0.2, 5.2, 7.4, -1.2, 2.6, 0, 36, 0]]);
-const camB3 = path([[34, FORK - 34, 11, 18, FORK - 8, 1, 0, 42, 0], [37.2, FORK - 17, 27, 16, FORK + 6, 0, 0, 44, 0.02], [39, FORK - 6, 36, 14, FORK + 19, 0, 0, 44, 0], [43, FORK + 5, 43, 12, FORK + 31, 0, 0, 44, 0]]);
-const camC = path([[41, -10, 2.2, 14.5, -2.5, 2.5, 0, 38, 0], [45.4, -8.2, 1.7, 11.6, -4.6, 1.9, 0, 40, 0], [CUE.stop, -2.2, 1.9, 9.2, -1.2, 1.75, 0, 36, 0], [CUE.reveal, -1.3, 1.85, 8.2, -1.0, 1.66, 0, 34, 0], [53.4, -1.0, 1.95, 8.6, -1.0, 1.8, 0, 35, 0], [57.5, -1.0, 3.2, 14, -0.6, 2.6, 0, 37, 0]]);
-const arrive = (t) => { const s = clamp((t - 44.6) / (CUE.stop - 44.6)); return -1 - 62 * Math.pow(1 - s, 2.3); };
+// a camera running beside the train: engine, one carriage, two carriages… and a loose chain where the third should be
+const camB1 = path([[39, 6.5, 1.6, 8.5, 1.5, 1.8, 0, 40, 0], [CUE.count, 1.6, 1.75, 7.2, 0, 1.75, 0, 38, 0], [41.35, -4.2, 1.7, 6.3, -4.1, 1.6, 0, 36, 0], [42.05, -8.3, 1.7, 6.2, -8.2, 1.6, 0, 36, 0], [CUE.missing, -12.0, 1.5, 5.6, -11.9, 1.15, 0, 36, 0], [43.9, -11.7, 1.35, 4.6, -11.2, 0.95, 0, 34, 0], [45, -11.7, 1.35, 4.5, -11.2, 0.95, 0, 34, 0]]);
+const camB2 = path([[43, 0.9, 3.9, 6.4, -1.05, 3.2, 0, 32, 0], [CUE.pip, -0.1, 3.75, 5.5, -1.05, 3.25, 0, 29, 0], [46.2, 0.2, 3.7, 5.1, -1.05, 3.28, 0, 28, 0], [47.4, 0.2, 5.2, 7.4, -1.2, 2.6, 0, 36, 0]]);
+const camB3 = path([[45.6, FORK - 34, 11, 18, FORK - 8, 1, 0, 42, 0], [48.8, FORK - 17, 25, 17, FORK + 6, 0, 0, 44, 0.02], [50.6, FORK - 6, 33, 16, FORK + 18, 0, 0, 44, 0], [54.6, FORK + 5, 40, 14, FORK + 30, 0, 0, 44, 0]]);
+const camC = path([[68.4, -10, 2.2, 14.5, -2.5, 2.5, 0, 38, 0], [72.8, -8.2, 1.7, 11.6, -4.6, 1.9, 0, 40, 0], [CUE.stop, -2.2, 1.9, 9.2, -1.2, 1.75, 0, 36, 0], [CUE.reveal, -1.3, 1.85, 8.2, -1.0, 1.66, 0, 34, 0], [80.8, -1.0, 1.95, 8.6, -1.0, 1.8, 0, 35, 0], [84.9, -1.0, 3.2, 14, -0.6, 2.6, 0, 37, 0]]);
+const arrive = (t) => { const s = clamp((t - 72.0) / (CUE.stop - 72.0)); return -1 - 62 * Math.pow(1 - s, 2.3); };
 
 function scatter(skip, model, count, seed, x0, x1, height, z, near, far, size) {
   const out = [];
@@ -64,7 +65,7 @@ function build(o, renderer) {
   const halo = halos();
 
   // ---- the train
-  const paints = XMAS.random.shuffle([0xc4162a, 0x0f8a58, 0x2463d8, 0x8a3fd0]);
+  const PAINT = [0xc4162a, 0x0f8a58, 0x2463d8, 0x8a3fd0], paints = o.tints ? o.tints.map((i) => PAINT[i]) : XMAS.random.shuffle(PAINT);
   const wheels = (g) => { const w = []; g.traverse((x) => { if (/^wheel/.test(x.name)) w.push([x, x.position.y]); }); return w; };
   W.cars = o.who.map((name, i) => {
     const g = shadows(kit.car.clone(true)), m = own(g, 'paint', 'window', 'cream'); m.paint.color.set(paints[i]);
@@ -114,6 +115,24 @@ function build(o, renderer) {
   const inner = []; for (let i = 0; i < 16; i++) inner.push([FORK + 44 + i * 4.6, -0.3, (hash(i) - 0.5) * 9 + (hash(i) < 0.5 ? -2 : 2), i, 1]); B.add(many(kit.pine2, inner));
   const sig = shadows(kit.signal.clone(true)); sig.position.set(FORK - 1.5, -0.2, 2.4); sig.scale.setScalar(1.5); B.add(sig); W.sig = sig; W.sigGlow = halo(0xff5040, 5, B, FORK - 1.5, 1.8, 2.8, 0.7);
 
+  // ---- inside the mountain: rock and pit props rush by; the carriages hold still for the camera
+  const D_ = W.D = new T.Group(); S.add(D_); W.run = new T.Group(); D_.add(W.run);
+  { const rock = new T.MeshStandardMaterial({ color: 0x4a4658, roughness: 1, flatShading: true }), P = [], ix = [], nx = 120, ny = 9; for (let i = 0; i <= nx; i++) for (let k = 0; k <= ny; k++) { const x = -60 + i, a = k / ny * Math.PI * 0.62 - 0.12, m = ((i % 60) + 60) % 60, b = (hash(m * 3.1 + k * 7.7) - 0.5) * 1.1; P.push(x, -0.3 + Math.sin(a) * (6.4 + b), -Math.cos(a) * (3.6 + b) + 0.2); if (i < nx && k < ny) { const q = i * (ny + 1) + k; ix.push(q, q + ny + 1, q + 1, q + 1, q + ny + 1, q + ny + 2); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(ix); g.computeVertexNormals(); rock.side = T.DoubleSide; const m = new T.Mesh(g, rock); m.receiveShadow = true; W.run.add(m);
+    const fl = new T.Mesh(new T.PlaneGeometry(140, 24), new T.MeshStandardMaterial({ color: 0x2b2832, roughness: 1 })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, -0.26, 6); fl.receiveShadow = true; D_.add(fl);
+    const post = new T.Mesh(new T.BoxGeometry(0.3, 5.6, 0.3), new T.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.9 })), beam = new T.Mesh(new T.BoxGeometry(0.3, 0.32, 7), post.material), sp = []; for (let x = -60; x < 60; x += 6) sp.push([x, 2.4, -2.3]); W.run.add(many(post, sp)); const sb = []; for (let x = -60; x < 60; x += 6) sb.push([x, 5.0, 0.8]); W.run.add(many(beam, sb)); W.run.add(track(() => 0, -60, 60)); }
+  W.bore = new T.Mesh(new T.CylinderGeometry(3.4, 3.4, 160, 14, 40, true), new T.MeshStandardMaterial({ color: 0x3a3646, roughness: 1, flatShading: true, side: T.BackSide })); { const a = W.bore.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const k = 1 + (hash(Math.round(a.getX(i) * 7) + Math.round(a.getY(i)) * 3.3) - 0.5) * 0.14; a.setX(i, a.getX(i) * k); a.setZ(i, a.getZ(i) * k); } W.bore.geometry.computeVertexNormals(); } W.bore.rotation.z = Math.PI / 2; W.bore.position.set(0, 1.6, 0); W.run.add(W.bore);
+  W.nearPosts = Array.from({ length: 2 }, () => { const m = new T.Mesh(new T.BoxGeometry(0.34, 9, 0.34), new T.MeshBasicMaterial({ color: 0x020204, fog: false })); D_.add(m); return m; });
+  W.end = halo(0xfff0cc, 1, D_, 60, 2, 0, 0); W.endDisc = new T.Mesh(new T.CircleGeometry(1, 40), new T.MeshBasicMaterial({ color: 0xfff6e0, fog: false })); W.endDisc.rotation.y = -Math.PI / 2; D_.add(W.endDisc);
+  // ---- the misty wood
+  const M_ = W.M = new T.Group(); S.add(M_); W.wood = new T.Group(); M_.add(W.wood);
+  { const hM = (x, z) => -0.2 + ss((Math.abs(z) - 3) / 7) * (0.5 + 0.8 * Math.sin(x * Math.PI / 30 + 1) * Math.sin(z * 0.3)); W.wood.add(field(-90, 90, hM), track(() => 0, -90, 90));
+    for (const [model, n, seed, near, far, size] of [[kit.pine1, 46, 5, 5.5, 26, 1.35], [kit.pine2, 34, 61, 4.6, 16, 1.0]]) { const sp = []; for (let i = 0; i < n; i++) { const x0 = mix(-30, 30, hash(seed + i * 1.7)), side = hash(seed + i * 3.1) < 0.8 ? -1 : 1, z = side * (near + (side > 0 ? 9 : 0) + hash(seed + i * 5.3) * (far - near)); for (const k of [-60, 0, 60]) sp.push([x0 + k, hM(x0 + k, z) - 0.15, z, i, size * (0.7 + hash(i + seed) * 0.8)]); } W.wood.add(many(model, sp)); }
+    const pl = []; for (let x = -90; x < 90; x += 15) pl.push([x, -0.2, -2.7, 0]); W.wood.add(many(kit.pole, pl)); }
+  W.mistPuffs = sprites(M_, 34, 0xaebbe0);
+  // the coupling that is left swinging
+  W.chain = new T.Group(); { const im = new T.MeshStandardMaterial({ color: 0x9aa4b8, roughness: 0.35, metalness: 0.8 }); for (let i = 0; i < 6; i++) { const r = new T.Mesh(new T.TorusGeometry(0.10, 0.032, 10, 20), im); r.position.y = -0.14 * i; r.rotation.y = i % 2 ? Math.PI / 2 : 0; r.castShadow = true; W.chain.add(r); } } S.add(W.chain); W.chainL = new T.PointLight(0xffd9a8, 0, 6, 1.5); S.add(W.chainL);
+  W.sparkB = sparks(S, 50, 0.012, (b) => [XB(b) - GAP0 - GAP - 2.1, 0.06, 0.15]);
+
   // ---- third country: the station
   const C = W.C = new T.Group(); S.add(C);
   const hC = (x, z) => -0.2 + ss((Math.abs(z) - 4) / 9) * (wob(x + 9, z) * 0.7 + 0.3) + ss((-z - 14) / 40) * 12;
@@ -147,9 +166,10 @@ function put(g, x, z, y = 0) {
   g.rotation.order = 'YXZ'; g.position.set(x, y, c); g.rotation.y = Math.atan2(-s, 1); g.rotation.x = clamp(-bend * 9, -0.10, 0.10);       // it leans into the bends
 }
 function moment(W, cam, o, t) {
-  const part = t < 27.4 ? 'A' : t < CUE.station - 0.02 ? 'B' : 'C';
+  const part = t < 27.0 ? 'A' : t < CUE.out - 0.35 ? 'D' : t < CUE.mist ? 'B' : t < CUE.station - 0.02 ? 'M' : 'C';
+  W.D.visible = part === 'D'; W.M.visible = part === 'M'; W.chain.visible = false; W.chainL.intensity = 0; W.loco.visible = W.pip.visible = true; W.sky.visible = part !== 'D';
   W.A.visible = part === 'A'; W.B.visible = part === 'B'; W.C.visible = part === 'C';
-  const X = part === 'A' ? XA(t) : part === 'B' ? XB(t) : 0, off = (i) => GAP0 + GAP * i, fast = part === 'A' ? 1 : part === 'B' ? 0.75 : 0;
+  const X = part === 'A' ? XA(t) : part === 'B' ? XB(t) : 0, off = (i) => GAP0 + GAP * i, fast = part === 'A' || part === 'D' ? 1 : part === 'B' || part === 'M' ? 0.75 : 0;
   const roll = (list, x) => list.forEach(([w]) => { w.rotation.z = -x / Math.max(0.2, w.position.y); });
   const jig = (i) => 0.035 * Math.abs(Math.sin(t * 17 + i * 2.1)) * fast;
   let veil = 0, white = 0, c, dim = 1, streak = 0;
@@ -178,70 +198,98 @@ function moment(W, cam, o, t) {
       W.balls.instanceMatrix.needsUpdate = true;
       W.powder.forEach((p, i) => { const h1 = hash(i * 1.3), h2 = hash(i * 4.1), ph = (h1 + t * 0.9) % 1, lane = (h2 - 0.5) * 34, x = front - 2 - ph * 14 + (1 - ph) * 3; p.visible = true; p.position.set(x, 0.6 + ph * 9 * (0.5 + h1 * 0.6), zA(clamp(x, -80, PORTAL)) + lane); p.scale.setScalar(4 + ph * 9); p.material.opacity = 0.55 * Math.sin(ph * Math.PI); p.material.rotation = i + t * 0.5; });
     }
-    const q = camA(t), at = (dx, dz) => { const x = X + dx, s = (zA(x + 1) - zA(x - 1)) / 2, n = Math.hypot(1, s), k = clamp(1.6 - Math.abs(dz) / 14); return [x - s / n * dz * k, zA(x) + dz * mix(1, 1 / n, k)]; };
+    const cutIn = [[15.9, 16.8, C4 - 1.6, 0.42, 2.5, C4 + 0.7, 0.42, 0, 46], [16.8, 17.7, 5.2, 0.75, 3.3, -0.6, 1.5, 0, 52], [21.2, 22.1, C2 + 0.6 + (t - 21.2) * 1.2, 1.5, 6.6, C2 - 0.4, 1.55, 0, 44], [22.9, 23.7, 1.9 - (t - 22.9) * 1.6, 0.5, 2.3, -0.9, 0.62, 0, 48]].find((k) => t >= k[0] && t < k[1]);      // quick looks from the side: wheels, engine, windows
+    const q = cutIn ? [...cutIn.slice(2), 0] : camA(t), at = (dx, dz) => { const x = X + dx, s = (zA(x + 1) - zA(x - 1)) / 2, n = Math.hypot(1, s), k = clamp(1.6 - Math.abs(dz) / 14); return [x - s / n * dz * k, zA(x) + dz * mix(1, 1 / n, k)]; };
     const a = at(q[0], q[2]), b = at(q[3], q[5]); c = [a[0], q[1], a[1], b[0], q[4], b[1], q[6], q[7]];
     rattle(c, t, 0.012 + 0.03 * seg(t, 14, 19)); streak = 0.20 + 0.45 * seg(t, 13.6, 16); vel.set(-1.3 - 1.2 * seg(t, 14, 20), 0.05, 0);
-    veil = Math.max(1 - seg(t, 0.1, 1.5), seg(t, CUE.dark - 0.5, CUE.dark)); wind.set(-t * 2, 0, 0);
+    veil = Math.max(1 - seg(t, 0.1, 1.5), seg(t, CUE.dark - 0.4, CUE.dark + 0.1)); wind.set(-t * 2, 0, 0);
+  } else if (part === 'D') {
+    // in the mountain. The lamps beat like a heart, falter, and die. Three carriages went in.
+    W.run.position.x = -((t * 22) % 60); put(W.loco, 0, () => 0, jig(9)); roll(W.locoW, t * 22);
+    const beat = (u) => { const k = ((u % 1) + 1) % 1; return Math.exp(-k * 5) + 0.55 * Math.exp(-Math.max(0, k - 0.26) * 6) * (k > 0.26 ? 1 : 0); }, T1 = CUE.closeups, slow = (t - 27) / 1.3;
+    W.cars.forEach((k, i) => {
+      if (i === 3) return; put(k.g, -off(i), () => 0, jig(i)); roll(k.wheels, t * 22); k.g.visible = true;
+      let v = 0.16 + 0.95 * Math.min(1, beat(slow)); if (t > CUE.flick) v = (Math.sin(t * 47 + i * 2) + Math.sin(t * 31 + i * 5) > 0.2 ? 0.85 : 0.05); if (t > CUE.black - 0.9 + i * 0.3) v = 0; lit(k, v); k.label.emissiveIntensity = 0.42 * v; if (t > CUE.black + 0.05) k.g.visible = t < CUE.glint;
+    });
+    const gone = t > CUE.black, pov = t > CUE.glint, w1 = seg(t, 27.0, 29.2);
+    if (pov) c = [-1.6 + 0.6 * seg(t, CUE.glint, CUE.out), 4.15, 0.35, 30, 2.4, 0, 52, 0.02 * Math.sin(t * 2)];
+    else if (t < T1[0]) c = [mix(3.5, C2, w1), 1.9, mix(8.4, 9.6, w1), mix(0.5, C2, w1), 1.65, 0, 44, 0];
+    else if (t < CUE.flick) { const i = t < T1[1] ? 0 : t < T1[2] ? 1 : 2, u = (t - T1[i]) / 1.3, x = -off(i); c = [x + mix(-0.7, 0.5, u), 1.35, mix(4.9, 4.3, u), x, 1.42, 0, 40, i % 2 ? -0.03 : 0.03]; }
+    else { const k = seg(t, CUE.flick, CUE.black + 1.5); c = [C2, 2.0, mix(9.8, 8.2, k), C2, 1.6, 0, 44, 0]; }
+    W.bore.visible = pov; W.pip.visible = !pov; W.loco.visible = !gone || pov; rattle(c, t, 0.03);
+    W.nearPosts.forEach((m, i) => { const x = c[0] + 26 - ((t * 22 + i * 26) % 52); m.position.set(x, 3, 3.0); m.visible = !pov && c[2] > 6.5; });
+    // the way out: a pin-prick, then a coin, then everything
+    const e = clamp((t - CUE.glint - 0.5) / (CUE.out - 0.45 - CUE.glint - 0.5)), D1 = mix(150, 4, Math.pow(e, 0.75)); W.endDisc.visible = pov && e > 0; W.endDisc.position.set(-1 + Math.min(56, D1), 2.2, 0); W.endDisc.scale.setScalar(2.4 * Math.min(1, 56 / D1)); W.end.position.copy(W.endDisc.position); W.end.position.x -= 0.4; W.end.scale.setScalar(6 + 26 * e * e); W.end.material.opacity = pov ? 0.25 + 0.75 * e : 0;
+    dim = pov ? mix(0.03, 0.5, e * e) : gone ? 0.012 : 0.05; veil = Math.max(1 - seg(t, 27.0, 27.7), gone && !pov ? 0.55 * seg(t, CUE.black, CUE.black + 0.4) : 0); white = pov ? seg(t, CUE.out - 1.0, CUE.out - 0.4) : 0; streak = 0; W.weatherOff = true; wind.set(0, 0, 0); vel.set(0, 0, 0);
   } else if (part === 'B') {
-    let slot = 0; const lx = X + lead(t); put(W.loco, lx, () => 0, jig(9)); roll(W.locoW, lx);
+    let slot = 0; const lx = X + lead(t); put(W.loco, lx, () => 0, jig(9)); roll(W.locoW, lx); let tail = 0;
     W.cars.forEach((k, i) => {
       if (i === 3 || i === o.eaten) return;
       const side = slot === 0 ? o.side : -o.side, x = X - off(slot) - (slot ? ss((t - CUE.free) / 3.4) * 2.6 : 0); slot++;
-      k.g.visible = x > -2.6; put(k.g, x, (q) => side * split(q), jig(i)); roll(k.wheels, x);
+      k.g.visible = x > -2.6; put(k.g, x, (q) => side * split(q), jig(i)); roll(k.wheels, x); tail = x;
     });
-    W.loco.visible = lx > -3.2 && lx < FORK + 90;
-    const m = seg(t, CUE.light, CUE.out - 0.05) * (1 - seg(t, CUE.out - 0.05, CUE.out + 0.2)); W.mouthGlow.material.opacity = m * 0.9; W.mouthGlow.scale.setScalar(2 + m * 6);
-    // two carriages… and then only snow
-    W.blast.forEach((p, i) => { const age = t - CUE.burst - hash(i) * 0.55, l = 2.4; p.visible = age > 0 && age < l; if (!p.visible) return; const v = 7 + hash(i * 3) * 9, d = v * (1 - Math.exp(-age * 1.3)) / 1.3; p.position.set(0.4 + d, 1.4 + hash(i * 7) * 1.6 + age * 0.9, (hash(i * 5) - 0.5) * (1.6 + d * 0.9)); p.scale.setScalar(1.6 + d * 0.75); p.material.opacity = 0.75 * Math.pow(1 - age / l, 1.4); p.material.rotation = i; });
-    const flip = Math.floor(clamp((t - 35.6) / 0.33, 0, 5)) % 2; W.sig.rotation.y = flip ? Math.PI / 2 : 0; W.sigGlow.material.color.set(flip ? 0x40ff90 : 0xff5040);
-    if (t < CUE.cut) c = camB1(t); else { const b = camB2(t), d = camB3(t), k = seg(t, 34.9, 37.2); c = b.map((v, i) => mix(v + (i === 0 || i === 3 ? X : 0), d[i], k)); }
-    rattle(c, t, t < CUE.cut ? 0.05 * seg(t, 28.6, 29.2) * (1 - seg(t, 29.6, 30.4)) : 0.012);
-    streak = t < CUE.cut ? 0 : 0.35 * (1 - seg(t, 36, 38)); vel.set(-1.3, 0.05, 0); wind.set(-t * 1.6, 0, 0);
-    veil = 1 - seg(t, CUE.light - 0.1, CUE.light + 0.7); white = Math.max(seg(t, CUE.fog - 0.9, CUE.fog + 1.0), seg(t, CUE.cut - 0.55, CUE.cut) * (t < CUE.cut ? 1 : 1 - seg(t, CUE.cut, CUE.cut + 0.6)));
+    W.loco.visible = lx > -3.2 && lx < FORK + 90; W.mouthGlow.material.opacity = 0;
+    // two carriages came out. Behind the second: a chain, and nothing on the end of it
+    const near = t < CUE.free; W.chain.visible = near; W.chain.position.set(tail - 1.98, 0.92, 0.1); W.chain.rotation.z = -0.75 + 0.35 * Math.sin(t * 11) + 0.15 * Math.sin(t * 17); W.chainL.position.set(tail - 2.6, 1.7, 2.6); W.chainL.intensity = 10 * seg(t, 41.8, 42.6) * (near ? 1 : 0);
+    W.blast.forEach((p, i) => { const age = t - CUE.out + 0.3 - hash(i) * 0.5, l = 2.0; p.visible = age > 0 && age < l; if (!p.visible) return; const v = 5 + hash(i * 3) * 7, d = v * (1 - Math.exp(-age * 1.3)) / 1.3; p.position.set(0.4 + d * 0.6, 0.5 + hash(i * 7) * 1.2 + age * 0.9, (hash(i * 5) < 0.5 ? -1 : 1) * (1.8 + d * 0.5)); p.scale.setScalar(1.2 + d * 0.5); p.material.opacity = 0.5 * Math.pow(1 - age / l, 1.4); p.material.rotation = i; });
+    const flip = Math.floor(clamp((t - 47.2) / 0.33, 0, 5)) % 2; W.sig.rotation.y = flip ? Math.PI / 2 : 0; W.sigGlow.material.color.set(flip ? 0x40ff90 : 0xff5040);
+    if (t < CUE.pip - 0.2) { c = camB1(t); c = c.map((v, i) => v + (i === 0 || i === 3 ? X : 0)); } else { const b = camB2(t), d = camB3(t), k = seg(t, 46.5, 48.8); c = b.map((v, i) => mix(v + (i === 0 || i === 3 ? X : 0), d[i], k)); }
+    rattle(c, t, 0.014);
+    streak = 0.35 * (1 - seg(t, 47.6, 49.6)); vel.set(-1.3, 0.05, 0); wind.set(-t * 1.6, 0, 0);
+    white = Math.max(1 - seg(t, CUE.out - 0.35, CUE.out + 0.35), seg(t, CUE.fog - 0.6, CUE.mist));
+  } else if (part === 'M') {
+    // the last two, each alone in the mist, still rolling. One at a time, then faster and faster
+    const two = [0, 1, 2].filter((i) => i !== o.eaten), S0 = CUE.mist, cuts = [[0, 4.2, 0, 'wide'], [4.2, 8.4, 1, 'wide'], [8.4, 9.5, 0, 'wheel'], [9.5, 10.6, 1, 'wheel'], [10.6, 11.6, 0, 'front'], [11.6, 12.6, 1, 'front'], [12.6, 13.3, 0, 'name'], [13.3, 14.0, 1, 'name'], [14.0, 14.45, 0, 'window'], [14.45, 14.9, 1, 'window'], [14.9, 15.25, 0, 'name'], [15.25, 20, 1, 'name']];
+    const u = t - S0, k = cuts.find((q) => u < q[1]) || cuts[cuts.length - 1], w = (u - k[0]) / (Math.min(k[1], 16.4) - k[0]), car = W.cars[two[o.firstMist ? 1 - k[2] : k[2]]], mir = k[2] ? -1 : 1, d = t * 9.5 + k[2] * 23;
+    W.wood.position.x = -(d % 60); W.loco.visible = false; car.g.visible = true; put(car.g, 0, () => 0, jig(2)); roll(car.wheels, d); lit(car, 0.85 + 0.15 * Math.sin(t * 5)); car.label.emissiveIntensity = 0.30;
+    c = { wide: () => { const q = ss(w); return [mix(9 * mir, -1.2 * mir, q), mix(2.2, 1.55, q), mix(12.5, 5.0, q), mix(1.5 * mir, 0, q), mix(1.7, 1.35, q), 0, mix(38, 40, q), 0.02 * mir]; }, wheel: () => [mix(-1.9, 0.3, w) * mir, 0.42, 2.35, mix(-1.0, 0.9, w) * mir, 0.45, 0, 44, 0.03 * mir], front: () => [mix(5.6, 4.9, w) * mir, 0.75, mix(2.9, 2.5, w), 0, 1.45, 0, 42, -0.05 * mir],
+      name: () => [mix(0.5, 0.2, w) * mir, 1.15, mix(3.9, 3.3, w), 0, 1.15, 0, 40, 0.04 * mir], window: () => [mix(-0.7, 0.4, w) * mir, 1.85, 2.4, mix(-0.5, 0.5, w) * mir, 1.85, 0, 36, 0] }[k[3]]();
+    rattle(c, t, 0.02); W.mistPuffs.forEach((p, i) => { const x = ((hash(i) * 44 - t * (6 + hash(i * 3) * 5)) % 44 + 44) % 44 - 22; p.visible = true; p.position.set(c[0] + x, 0.4 + hash(i * 5) * 2.6, hash(i * 7) < 0.7 ? -2.4 - hash(i * 9) * 6 : 2.0 + hash(i * 9) * 1.2); p.scale.setScalar(3.5 + hash(i * 11) * 4); p.material.opacity = 0.30 * Math.min(1, (22 - Math.abs(x)) / 5) * (p.position.z > 0 ? 0.45 : 1); });
+    dim = 0.55; white = Math.max(1 - seg(t, S0, S0 + 1.0), seg(t, CUE.station - 1.0, CUE.station - 0.05)); streak = 0.05; vel.set(-0.8, 0.02, 0); wind.set(-t * 1.2, 0, 0);
   } else {
     const win = W.cars[o.win], x = arrive(t), on = seg(t, CUE.reveal, CUE.reveal + 0.5);
-    win.g.visible = t > 44.6; put(win.g, x, () => 0, 0); roll(win.wheels, x); win.g.rotation.z = 0.03 * Math.sin((t - CUE.stop) * 11) * Math.exp(-Math.max(0, t - CUE.stop) * 5) * (t > CUE.stop ? 1 : 0);
+    win.g.visible = t > 72.0; put(win.g, x, () => 0, 0); roll(win.wheels, x); win.g.rotation.z = 0.03 * Math.sin((t - CUE.stop) * 11) * Math.exp(-Math.max(0, t - CUE.stop) * 5) * (t > CUE.stop ? 1 : 0);
     // a shape in the fog: only its windows, until the lights come up
     win.label.opacity = on; win.m.cream.color.copy(win.cream).multiplyScalar(mix(0.10, 1, on)); lit(win, mix(0.42, 1, on)); win.label.emissiveIntensity = mix(0, 0.3, on); win.m.paint.color.copy(win.paint).multiplyScalar(mix(0.06, 1, on));
     put(W.loco, 3.15, () => 0, 0); W.loco.visible = true;
     W.lamps.forEach((l) => { const f = t < l.at ? 0 : t < l.at + 0.25 ? 0.4 + 0.6 * Math.abs(Math.sin((t - l.at) * 40)) : 1, v = f * mix(0.30, 1, on); l.m.emissiveIntensity = f * 2.4; l.l.intensity = 11 * v; l.h.material.opacity = 0.6 * f; });
     W.board.emissiveIntensity = 0.85 * on; W.board.color.setScalar(mix(0.15, 1, on)); W.key.intensity = 62 * on; dim = mix(0.34, 1, on);
-    c = camC(t); rattle(c, t, 0.03 * seg(t, 46.4, 47.2) * (1 - seg(t, 48.4, CUE.stop))); white = 1 - seg(t, CUE.station, CUE.station + 1.4); wind.set(-t * 0.5, 0, 0);
+    c = camC(t); rattle(c, t, 0.03 * seg(t, 73.8, 74.6) * (1 - seg(t, 75.8, CUE.stop))); white = 1 - seg(t, CUE.station, CUE.station + 1.4); wind.set(-t * 0.5, 0, 0);
   }
-  W.sparkA(t, part === 'A' && t > 13.6 && t < 18.7); W.sparkC(t, part === 'C' && t > 46.2 && t < CUE.stop - 0.1);
+  W.sparkA(t, part === 'A' && t > 13.6 && t < 18.7); W.sparkC(t, part === 'C' && t > 73.6 && t < CUE.stop - 0.1); W.sparkB(t, part === 'B' && t > 41.4 && t < CUE.pip);
   // light and air
   W.hemi.intensity = 0.8 * dim; W.moon.intensity = 1.3 * dim; W.S.environmentIntensity = 0.55 * dim;
-  const thick = part === 'B' ? seg(t, 38, CUE.fog + 0.4) : part === 'C' ? 1 - 0.72 * seg(t, CUE.station, CUE.reveal + 1.2) : 0;
-  W.S.fog.density = 0.0095 + (part === 'B' ? 0.030 : 0.036) * thick; W.S.fog.color.setRGB(mix(0.0071, 0.026, thick), mix(0.0137, 0.040, thick), mix(0.054, 0.095, thick)); W.sky.material.uniforms.k.value = thick * 0.8;
-  W.spot.intensity = part === 'C' ? 0 : 260; W.beam.material.opacity = part === 'C' ? 0.25 : 0.85;
+  const thick = part === 'M' ? 1 : part === 'B' ? seg(t, 49.6, CUE.fog + 0.4) : part === 'C' ? 1 - 0.72 * seg(t, CUE.station, CUE.reveal + 1.2) : 0;
+  W.S.fog.density = 0.0095 + (part === 'B' ? 0.030 : part === 'M' ? 0.062 : 0.036) * thick; W.S.fog.color.setRGB(mix(0.0071, 0.026, thick), mix(0.0137, 0.040, thick), mix(0.054, 0.095, thick)); if (part === 'D') W.S.fog.color.setRGB(0.002, 0.002, 0.004); W.sky.material.uniforms.k.value = thick * 0.8;
+  W.spot.intensity = part === 'C' ? 0 : part === 'D' ? 20 : 260; W.beam.material.opacity = part === 'C' ? 0.25 : part === 'D' ? (t > CUE.black - 0.1 && t < CUE.glint ? 0 : 0.35) : 0.85;
   // Pip: asleep through all of it, then very awake and rather black
-  const sooty = part !== 'A', breathe = Math.sin(t * 1.7), blink = (t > 33.5 && t < 33.64) || (t > 33.95 && t < 34.07); W.pipLight.intensity = part === 'B' ? 9 : 0;
+  const sooty = part !== 'A' && part !== 'D', breathe = Math.sin(t * 1.7), blink = (t > 45.2 && t < 45.34) || (t > 45.65 && t < 45.77); W.pipLight.intensity = part === 'B' ? 9 : 0;
   W.pipLids.visible = !sooty || blink; W.pipEyes.visible = !W.pipLids.visible;
-  W.pipHead.rotation.set(sooty ? 0 : 0.34 + breathe * 0.05, sooty && part === 'B' ? mix(0.9, 0, seg(t, 32.7, 33.2)) : 0, sooty ? 0 : 0.12); W.pip.scale.set(0.62, 0.62 * (1 + breathe * 0.015), 0.62);
+  W.pipHead.rotation.set(sooty ? 0 : 0.34 + breathe * 0.05, sooty && part === 'B' ? mix(0.9, 0, seg(t, 44.4, 44.9)) : 0, sooty ? 0 : 0.12); W.pip.scale.set(0.62, 0.62 * (1 + breathe * 0.015), 0.62);
   for (const k in W.pipM) W.pipM[k].color.copy(W.pipCol[k]).multiplyScalar(sooty ? (k === 'pwhite' ? 0.085 : 0.22) : 1);
   // steam
   const every = 0.07, last = Math.floor(t / every);
   W.steam.forEach((s, i) => {
     const n = last - i, tb = n * every, age = t - tb, bx = part === 'A' ? XA(tb) : part === 'B' ? XB(tb) + lead(tb) : 0, life = 4.2;
-    s.visible = tb > 0 && age < life && part !== 'C' && !(part === 'A' && bx + 1.6 > PORTAL - 1) && !(part === 'B' && (tb < 27.4 || bx + 1.6 < 0.6)); if (!s.visible) return;
+    s.visible = tb > 0 && age < life && (part === 'A' || part === 'B') && !(part === 'A' && bx + 1.6 > PORTAL - 1) && !(part === 'B' && (tb < CUE.out - 0.35 || bx + 1.6 < 0.6)); if (!s.visible) return;
     const g = age / life, z = part === 'A' ? zA(bx) : 0; s.position.set(bx + 1.62 + (hash(n) - 0.5) * 0.7 * g + 3 * (1 - Math.exp(-age * 2)), 2.95 + age * 1.5 - age * age * 0.12, z - age * 0.5 + (hash(n * 3) - 0.5) * g); s.scale.setScalar(0.6 + g * 3.6); s.material.opacity = 0.62 * Math.pow(1 - g, 1.6) * Math.min(1, age * 10); s.material.rotation = hash(n) * 6;
   });
-  aim(cam, c, look); W.sky.position.copy(cam.position); W.moon.follow(cam, look, V(-18, 34, 24)); W.weather(cam, t, wind, 0.8 * mix(0.55, 1, dim), vel, streak);
-  return { veil, white };
+  aim(cam, c, look); W.sky.position.copy(cam.position); W.moon.follow(cam, look, V(-18, 34, 24)); W.weather(cam, t, wind, part === 'D' ? 0 : 0.8 * mix(0.55, 1, dim), vel, streak);
+  return { veil, white, tone: t > 38 && t < CUE.free ? '#fff3da' : null };
 }
 
 /* ---------- The scene ---------- */
 const film = scene({
-  sound: 'film/rail.m4a', end: CUE.end, titled: [0.9, 4.0], warm: [6, 18, 33, 47],
+  sound: 'film/rail.m4a', end: CUE.end, titled: [0.9, 4.0], warm: [6, 18, 30, 45, 56, 75],
   // who rides where: the first out is the tail; the tunnel takes one of the other three; the last two take a side each, all by lot
   plan(o) {
     const R = XMAS.random.randomInt, eaten = R(3), rest = [0, 1, 2].filter((i) => i !== eaten), w = rest[R(2)], who = [];
     who[3] = o.order[0]; who[eaten] = o.order[1]; who[w] = o.winner; who[rest.find((i) => i !== w)] = o.order[2];
-    return { who, eaten, win: w, side: R(2) ? 1 : -1 };
+    return { who, eaten, win: w, side: R(2) ? 1 : -1, firstMist: R(2), tints: o.tint ? who.map((n) => o.tint[n]) : null };
   },
   build(plan, renderer, cam) { const W = build(plan, renderer); return { S: W.S, sun: W.moon, moment: (t) => moment(W, cam, plan, t) }; },
   cues: (p, o) => [...CUE.names.map((at, i) => [at - 0.3, () => o.sp('lit', { name: p.who[i] })]), [CUE.names[3] + 2, () => o.sp('lit', { name: null })],
-    [CUE.lost + 0.4, () => { o.sp('burst', { name: p.who[3] }); o.status(3, 'still on board'); }], [CUE.burst + 1, () => { o.sp('burst', { name: p.who[p.eaten] }); o.status(2, 'Final two'); }],
+    [CUE.lost + 0.4, () => { o.sp('burst', { name: p.who[3] }); o.status(3, 'still on board'); }], [CUE.missing + 0.3, () => { o.sp('burst', { name: p.who[p.eaten] }); o.status(2, 'Final two'); }],
     [CUE.reveal + 0.4, () => { o.sp('burst', { name: o.order[2] }); o.status(1, 'We have a winner!'); }]]
 });
 export const { load, play, stop, ready, current } = film;

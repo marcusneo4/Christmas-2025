@@ -435,6 +435,44 @@ fr=M('phframe','#d8b26a',.25,.9); gl=M('phglass','#0b0d14',.12);
 B(fr,(0,0,.5),(.50,.062,1.0),bv=.028,seg=4); B(gl,(0,-.031,.5),(.455,.012,.955),bv=.006); B(M('phback','#e9cd92',.35,.5),(0,.031,.5),(.46,.01,.96),bv=.005)
 E(gl,(0,.037,.82),(.075,.022,.075)); T(fr,(0,.04,.82),.08,.012,(math.pi/2,0,0),24,8); B(fr,(.254,0,.66),(.012,.026,.14),bv=.004)
 model([join('phone')],.4)
+
+# ================= a bed, headboard at +y, pillow end; mattress top .74
+wdb=M('bedwood','#8a5630',.7); qlt=M('quilt','#b5303a',.95); qll=M('quiltlt','#f4ead2',.95); sht=M('sheet','#f6f3ea',.95)
+B(wdb,(0,0,.34),(1.9,3.2,.22),bv=.05); B(wdb,(0,1.62,.95),(2.05,.16,1.7),bv=.08,seg=3); B(wdb,(0,-1.62,.5),(2.05,.16,.85),bv=.08,seg=3)
+for sg in(-1,1):
+    for y in(1.62,-1.62): E(gold,(sg*.98,y,1.84 if y>0 else .98),(.13,.13,.13))
+B(sht,(0,0,.58),(1.76,3.0,.32),bv=.12,seg=3); B(sht,(0,1.12,.86),(1.25,.62,.26),(-.18,0,0),.12,4)
+model([join('bed')],.8)
+# the quilt on its own, so that it can fly off: humped over whoever is under it
+B(qlt,(0,-.42,.86),(1.92,2.1,.34),bv=.15,seg=4); B(qll,(0,.56,.90),(1.94,.34,.38),bv=.15,seg=4)
+for x in(-.62,0,.62):
+    for y in(-1.15,-.55,.05): B(qll if (round(x/.62)+round(y/.6))%2 else M('quiltg','#1d7a50',.95),(x,y,1.035),(.42,.42,.02),(0,0,.785),.01,1)
+model([join('quilt')],.6)
+# ================= an inside door: frame, and the leaf hinged at x -.62, front at -y
+dw=M('doorw','#f1e4c8',.7); dl=M('doorleaf','#7a4a2c',.6)
+for sg in(-1,1): B(dw,(sg*.72,0,1.3),(.16,.26,2.6),bv=.03)
+B(dw,(0,0,2.66),(1.72,.28,.18),bv=.03); fr_=join('door')
+B(dl,(.62,0,1.27),(1.22,.10,2.52),bv=.02)
+for z in(.68,1.82): B(M('doorp','#935d38',.6),(.62,-.055,z),(.86,.03,.86 if z<1 else .96),bv=.03)
+for sg in(-1,1): E(gold,(1.10,sg*.12,1.22),(.075,.075,.075))
+lf_=join('door_leaf'); lf_.location=(-.62,0,0); model([fr_,lf_],.7); bpy.context.view_layer.update(); par(lf_,fr_)
+# ================= an apple, about .8 across, base at the origin
+ap=M('apple','#c4121c',.16); E(ap,(0,0,.40),(.44,.44,.40),sub=5); o=PARTS[-1]
+for v in o.data.vertices:
+    x,y,z=v.co; r=math.hypot(x,y); t=z/.40
+    d=math.exp(-(r/.15)**2); v.co.z-= .15*d*(1 if t>0 else -.55)
+    k=1+.10*t-.05*t*t; a=math.atan2(y,x); k*=1+.022*math.cos(5*a)*(.35+.65*(1-abs(t)))*(-1 if t<0 else .6); v.co.x*=k; v.co.y*=k
+tube(M('stem','#4a2c16',.8),[(0,0,.62),(.015,0,.76),(.06,.0,.90)],.024,[.9,.9,1.4]); 
+lfm=M('leaf','#3f9a3a',.5); E(lfm,(.20,-.02,.84),(.17,.085,.018),(0,-.35,.2),3)
+model([join('apple')],.4)
+# ================= a chimney that is shut: planks nailed over it, a chain and a padlock, sits on a .9 square top
+for k in(-1,0,1): B(M('plank','#a8713f',.8),(0,k*.33,.07),(1.15,.30,.12),(0,0,k*.03),.02)
+for sg in(-1,1): B(M('plankd','#7a4e2a',.8),(sg*.36,0,.17),(.18,1.05,.08),(0,0,sg*.05),.02)
+for x in(-.36,.36):
+    for y in(-.33,0,.33): E(iron,(x,y,.22),(.035,.035,.025),sub=2)
+for i in range(13): T(M('chain','#aab4c8',.3,.8),(-.60+i*.1,-.56,-.02-.12*math.sin(i/12*math.pi)),.055,.017,(math.pi/2 if i%2 else 0,0,0),14,6)
+B(gold,(0,-.62,-.30),(.34,.14,.28),bv=.05,seg=3); T(M('chain','#aab4c8',.3,.8),(0,-.62,-.16),.10,.03,(math.pi/2,0,0),18,8); C(iron,(0,-.70,-.30),.035,.02,(math.pi/2,0,0),12,0)
+model([join('shut')],.5)
 for o in ALL: o.hide_render=False
 tri=sum(len(o.data.loop_triangles) or sum(len(p.vertices)-2 for p in o.data.polygons) for o in ALL); print('TRIS',tri,{o.name:sum(len(p.vertices)-2 for p in o.data.polygons) for o in ALL if o.parent is None})
 bpy.ops.export_scene.gltf(filepath='/home/claude/b3d/out/toys.glb',export_format='GLB',export_yup=True,export_vertex_color='ACTIVE',export_apply=True,export_texcoords=False,export_animations=False,export_cameras=False,export_lights=False)

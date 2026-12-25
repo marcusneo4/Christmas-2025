@@ -429,7 +429,7 @@
     document.querySelectorAll('.flying').forEach((el) => { gsap.killTweensOf(el); el.remove(); });
     sleepers.clear();
     XMAS.audio.stopAll();
-    XMAS.cine.stop();
+    XMAS.cine.stop(); document.querySelectorAll('.handover').forEach((e) => e.remove()); gsap.killTweensOf(wrap, 'y'); gsap.set(wrap, { clearProps: 'transform' });
     XMAS.audio.restore();
     if (sway) { sway.kill(); sway = null; }
     if (lift) { lift.kill(); lift = null; }
@@ -1283,12 +1283,63 @@
     return alive();
   }
 
+  /* From the tree to the scene without a cut. The last four lights float off the branches and take the colours they will have
+     in the scene. While they hang there the scene is built behind them. Then the marbles drop and the camera follows them down,
+     the train's headlight comes straight at you, or the lights rise into the sky over Santa's village. */
+  const HAND = { marble: ['#e0252f', '#17a35c', '#2f74ff', '#ffb31a'], train: ['#d81f33', '#12a066', '#2f6fe8', '#9a4fe0'], santa: ['#ffc45a', '#ffc45a', '#ffc45a', '#ffc45a'] };
+  async function handover(o, finals, alive, scene) {
+    const kind = o.cine, tint = {}, layer = document.createElement('div'); layer.className = 'handover ' + kind; $('stage').append(layer);
+    setStatus(4, 'Four lights left');
+    const at = (() => { const k = $('stage').getBoundingClientRect(), r = wrap.getBoundingClientRect(), z = k.width / 1920 || 1; return [(r.left - k.left) / z, (r.top - k.top) / z]; })();
+    camHome(1.2); setLook(0.18, 1.6);
+    const orbs = finals.map((name, i) => {
+      const L = lights.get(name), el = document.createElement('div'); tint[name] = i; el.className = 'ho'; el.style.setProperty('--c', HAND[kind][i]); el.innerHTML = '<div class="ho-in"><i></i><b></b></div>'; el.querySelector('b').textContent = name; layer.append(el);
+      const x = 960 + (i - 1.5) * 410, y = 480 + (Math.abs(i - 1.5) > 1 ? 0 : 34), t = S(0.35 + i * 0.26), F = S(1.25);
+      gsap.set(el, { x: L ? L.x + at[0] : x, y: L ? L.y + at[1] : y, scale: 0.14, opacity: 0 }); gsap.set(el.querySelector('b'), { opacity: 0, y: -12 });
+      gsap.to(el, { opacity: 1, duration: S(0.25), delay: t, onStart: () => { if (!alive()) return; if (L) { L.show = false; L.label.classList.remove('on'); L.lifted = true; } A().whoosh(0.7); SP('lit', { name }); } });
+      gsap.to(el, { x, duration: F, delay: t + S(0.1), ease: 'power2.inOut' }); gsap.to(el, { y, scale: 1, duration: F, delay: t + S(0.1), ease: 'power3.out' });
+      gsap.to(el.querySelector('b'), { opacity: 1, y: 0, duration: S(0.5), delay: t + F * 0.8, onStart: () => { if (alive()) A().tinkle(); } });
+      return el;
+    });
+    const clear = () => { gsap.killTweensOf(orbs); layer.remove(); gsap.killTweensOf(wrap, 'y'); gsap.set(wrap, { y: 0, clearProps: 'transform' }); };
+    await wait(3000);
+    if (!alive()) { clear(); return false; }
+    SP('lit', { name: null });
+    let go, root = null; const gate = new Promise((r) => { go = r; });
+    await new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 40)); });   // the lights are still now: a good moment for the heavy lifting
+    let over = false; const show = XMAS.cine.play(kind, { ...scene, tint, go: gate, built: (r) => { root = r; } }).then((r) => { over = true; return r; });
+    for (let i = 0; i < 400 && !root && !over && alive(); i++) await new Promise((r) => setTimeout(r, 25));
+    if (!root || !alive()) { clear(); go(); return alive() ? show : false; }
+    await wait(500);
+    if (!alive()) { clear(); go(); return false; }
+    const D = 1.25;
+    if (kind === 'train') {
+      const flash = document.createElement('i'); flash.className = 'ho-flash'; layer.append(flash);
+      orbs.forEach((el, i) => { gsap.to(el.querySelector('b'), { opacity: 0, duration: 0.25 }); gsap.to(el, { x: 960, y: 520, scale: 0.55, '--c': '#ffe2a0', duration: 0.75, delay: Math.abs(i - 1.5) * 0.08, ease: 'power3.in' }); });
+      A().riser(1.7); await new Promise((r) => setTimeout(r, 860));
+      gsap.fromTo(flash, { scale: 0.05, opacity: 1 }, { scale: 1.5, duration: 0.85, ease: 'power3.in' });
+      await new Promise((r) => setTimeout(r, 850)); A().boom();
+      go(); layer.classList.add('bright'); orbs.forEach((el) => { el.style.display = 'none'; });
+      gsap.to(flash, { opacity: 0, duration: 1.1, ease: 'power1.out', onComplete: clear });
+    } else {
+      const up = kind === 'santa';
+      if (up) { orbs.forEach((el, i) => { gsap.to(el.querySelector('b'), { opacity: 0, duration: 0.3 }); gsap.to(el, { y: 150 + (i % 2) * 90, x: '+=' + (i - 1.5) * 60, scale: 0.18, duration: 1.0, delay: i * 0.07, ease: 'power2.in' }); }); A().sleighBells(2.6); A().whoosh(1.4); }
+      else orbs.forEach((el, i) => { const d = i * 0.13; gsap.to(el.querySelector('b'), { opacity: 0, duration: 0.2, delay: d }); gsap.to(el, { y: '-=70', duration: 0.24, delay: d, ease: 'power2.out' }); gsap.to(el, { y: 1300, duration: 0.62, delay: d + 0.24, ease: 'power2.in', onStart: () => A().tick(0.7 + i * 0.12) }); });
+      await new Promise((r) => setTimeout(r, up ? 620 : 520));
+      go(); gsap.set(root, { y: up ? -1080 : 1080 }); if (!up) A().whoosh(1.2);
+      gsap.to(root, { y: 0, duration: D, ease: 'power3.inOut' }); gsap.to(wrap, { y: up ? 1080 : -1080, duration: D, ease: 'power3.inOut' });
+      if (up) gsap.to(layer, { y: 500, opacity: 0, duration: D, ease: 'power3.inOut' });
+      gsap.delayedCall(D + 0.1, clear);
+    }
+    return show;
+  }
+
   async function runScene(o, finals, winner, alive) {
     A().stopHeartbeat();
     A().stopTension(0.3);
     wrap.classList.add('focus');
     SP('baubles', { names: finals });                  // the phones follow along, one name dropping at a time
-    const ran = await XMAS.cine.play(o.cine, { names: finals, winner, item: o.item, status: setStatus, sp: SP,
+    const ran = await handover(o, finals, alive, { names: finals, winner, item: o.item, status: setStatus, sp: SP,
       label: (o.lines && o.lines[0] && o.lines[0].rank) || '', prize: o.item ? (/^\$/.test(o.item.name) || !o.item.price ? o.item.name : `${o.item.title || o.item.name} · ${o.item.price}`) : '' });
     if (!ran || !alive()) return false;
     camHome(0);

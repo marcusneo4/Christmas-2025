@@ -655,3 +655,17 @@ html.reduce-motion .night b { animation: none; }
 .film-title small { display: block; font: 700 34px/1.2 var(--text); color: #e9d9b4; }
 .film-title b { display: block; margin-top: 6px; font: 800 72px/1.05 var(--display); color: #fff6e0; }
 .film-veil { position: absolute; inset: 0; opacity: 0; }
+
+/* ---------- From the tree to a scene ---------- */
+.handover { position: absolute; inset: 0; z-index: 19; pointer-events: none; }
+.handover::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(4, 8, 22, .35), rgba(3, 6, 18, .88) 78%); animation: ho-dim 1.4s ease-out both; }
+@keyframes ho-dim { from { opacity: 0; } }
+.handover.train { z-index: 21; }
+.handover.bright::before { display: none; }
+.ho { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.ho-in { position: absolute; left: -90px; top: -90px; width: 180px; animation: ho-breathe 1.3s ease-in-out infinite alternate; }
+.ho i { display: block; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 0 5%, color-mix(in srgb, var(--c) 40%, #fff) 14%, var(--c) 46%, color-mix(in srgb, var(--c) 45%, #000) 100%); box-shadow: 0 0 70px 14px color-mix(in srgb, var(--c) 70%, transparent), 0 0 180px 40px color-mix(in srgb, var(--c) 35%, transparent); }
+.ho b { position: absolute; left: 50%; top: 214px; translate: -50% 0; max-width: 370px; padding: 6px 26px 10px; border-radius: 22px; background: #fff4d8; border: 6px solid var(--c); color: #2a1206; font: 900 46px/1.05 var(--display); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.handover.santa .ho i { background: radial-gradient(closest-side, #fffbe8 0 20%, #ffd98a 38%, rgba(255, 196, 90, .4) 60%, transparent 100%); box-shadow: none; scale: 1.5; }
+.ho-flash { position: absolute; inset: -20%; border-radius: 50%; background: radial-gradient(circle, #fffdf4 0 45%, #ffe9b8 62%, rgba(255, 214, 130, .55) 74%, transparent 84%); }
+@keyframes ho-breathe { from { transform: scale(.96); } to { transform: scale(1.05); } }
