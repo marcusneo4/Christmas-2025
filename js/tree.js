@@ -429,7 +429,7 @@
     document.querySelectorAll('.flying').forEach((el) => { gsap.killTweensOf(el); el.remove(); });
     sleepers.clear();
     XMAS.audio.stopAll();
-    XMAS.cine.stop(); document.querySelectorAll('.handover').forEach((e) => e.remove()); gsap.killTweensOf(wrap, 'y'); gsap.set(wrap, { clearProps: 'transform' });
+    XMAS.cine.stop(); document.querySelectorAll('.handover').forEach((e) => e.remove()); unslide();
     XMAS.audio.restore();
     if (sway) { sway.kill(); sway = null; }
     if (lift) { lift.kill(); lift = null; }
@@ -1287,6 +1287,8 @@
      in the scene. While they hang there the scene is built behind them. Then the marbles drop and the camera follows them down,
      the train's headlight comes straight at you, or the lights rise into the sky over Santa's village. */
   const HAND = { marble: ['#e0252f', '#17a35c', '#2f74ff', '#ffb31a'], train: ['#d81f33', '#12a066', '#2f6fe8', '#9a4fe0'], santa: ['#ffc45a', '#ffc45a', '#ffc45a', '#ffc45a'] };
+  let slide = null;
+  function unslide() { if (slide) { slide.kill(); slide = null; } [...$('stage').children].forEach((e) => { e.style.translate = ''; e.style.maskImage = e.style.webkitMaskImage = ''; }); }
   async function handover(o, finals, alive, scene) {
     const kind = o.cine, tint = {}, layer = document.createElement('div'); layer.className = 'handover ' + kind; $('stage').append(layer);
     setStatus(4, 'Four lights left');
@@ -1301,7 +1303,7 @@
       gsap.to(el.querySelector('b'), { opacity: 1, y: 0, duration: S(0.5), delay: t + F * 0.8, onStart: () => { if (alive()) A().tinkle(); } });
       return el;
     });
-    const clear = () => { gsap.killTweensOf(orbs); layer.remove(); gsap.killTweensOf(wrap, 'y'); gsap.set(wrap, { y: 0, clearProps: 'transform' }); };
+    const clear = () => { gsap.killTweensOf(orbs); layer.remove(); unslide(); };
     await wait(3000);
     if (!alive()) { clear(); return false; }
     SP('lit', { name: null });
@@ -1312,7 +1314,7 @@
     if (!root || !alive()) { clear(); go(); return alive() ? show : false; }
     await wait(500);
     if (!alive()) { clear(); go(); return false; }
-    const D = 1.25;
+    const D = 1.35;
     if (kind === 'train') {
       const flash = document.createElement('i'); flash.className = 'ho-flash'; layer.append(flash);
       orbs.forEach((el, i) => { gsap.to(el.querySelector('b'), { opacity: 0, duration: 0.25 }); gsap.to(el, { x: 960, y: 520, scale: 0.55, '--c': '#ffe2a0', duration: 0.75, delay: Math.abs(i - 1.5) * 0.08, ease: 'power3.in' }); });
@@ -1326,8 +1328,12 @@
       if (up) { orbs.forEach((el, i) => { gsap.to(el.querySelector('b'), { opacity: 0, duration: 0.3 }); gsap.to(el, { y: 150 + (i % 2) * 90, x: '+=' + (i - 1.5) * 60, scale: 0.18, duration: 1.0, delay: i * 0.07, ease: 'power2.in' }); }); A().sleighBells(2.6); A().whoosh(1.4); }
       else orbs.forEach((el, i) => { const d = i * 0.13; gsap.to(el.querySelector('b'), { opacity: 0, duration: 0.2, delay: d }); gsap.to(el, { y: '-=70', duration: 0.24, delay: d, ease: 'power2.out' }); gsap.to(el, { y: 1300, duration: 0.62, delay: d + 0.24, ease: 'power2.in', onStart: () => A().tick(0.7 + i * 0.12) }); });
       await new Promise((r) => setTimeout(r, up ? 620 : 520));
-      go(); gsap.set(root, { y: up ? -1080 : 1080 }); if (!up) A().whoosh(1.2);
-      gsap.to(root, { y: 0, duration: D, ease: 'power3.inOut' }); gsap.to(wrap, { y: up ? 1080 : -1080, duration: D, ease: 'power3.inOut' });
+      if (!up) A().whoosh(1.2);
+      // one camera move: the whole evening slides away and the scene follows it in, melting together at the join
+      const dir = up ? 1 : -1, all = [...$('stage').children].filter((e) => e !== root && e !== layer), k = { v: 0 }, H = 1080 * 0.8;
+      const move = () => { const y = k.v * H * dir, soft = Math.round(46 * Math.min(1, (1 - k.v) * 3)); all.forEach((e) => { e.style.translate = `0 ${y}px`; }); root.style.translate = `0 ${-dir * (1 - k.v) * 1080}px`; const m = soft > 0 ? `linear-gradient(${up ? 'to top' : 'to bottom'}, transparent, #000 ${soft}%)` : ''; root.style.maskImage = m; root.style.webkitMaskImage = m; };
+      root.style.background = 'none'; move(); go();
+      slide = gsap.to(k, { v: 1, duration: D, ease: 'power2.inOut', onUpdate: move, onComplete: () => { root.style.background = ''; } });
       if (up) gsap.to(layer, { y: 500, opacity: 0, duration: D, ease: 'power3.inOut' });
       gsap.delayedCall(D + 0.1, clear);
     }
