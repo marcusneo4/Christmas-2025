@@ -321,6 +321,7 @@
       pool: candidates,
       winners,
       mode: mode2,
+      cine: k === 1 && (r.show === 'full' || r.show === 'grand') ? ['santa', 'train', 'globe'][ps[0].rank - 1] : null,
       plateLabel: r.show === 'grand' ? '1st prize winner' : k > 1 ? 'They light the star!' : 'Lights the star!',
       prizeLabel: 'The 1st prize',
       prizeText: `${ps[0].label} · ${ps[0].name}`,

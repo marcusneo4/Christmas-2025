@@ -679,6 +679,38 @@
       noise(t, 1.6, { type: 'lowpass', freq: 240, gain: 0.2, wet: 0.7 });
     },
 
+    /* ---- The big scenes: cartoon noises ---- */
+    wind(s = 2) { if (!ensure()) return; const t = ctx.currentTime + 0.01; const f = noise(t, s, { freq: 500, q: 1.4, gain: 0.14, wet: 0.4, attack: s * 0.4 }); f.frequency.linearRampToValueAtTime(1500, t + s * 0.6); },
+    glide(from, to, s, { type = 'sine', gain = 0.12, at = 0, wet = 0.25, wobble = 0 } = {}) {
+      if (!ensure()) return;
+      const t = ctx.currentTime + 0.01 + at, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + s);
+      if (wobble) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = wobble; lg.gain.value = from * 0.12; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + s + 0.1); }
+      env(g, t, gain, Math.min(0.04, s * 0.2), s);
+      o.connect(g); route(g, wet);
+      o.start(t); o.stop(t + s + 0.15);
+    },
+    boing() { this.glide(170, 520, 0.35, { type: 'triangle', gain: 0.14, wobble: 22 }); },
+    slide(s = 1, up = false) { this.glide(up ? 320 : 1400, up ? 1900 : 240, s, { gain: 0.09 }); },
+    pop() { if (!ensure()) return; this.glide(240, 1100, 0.09, { gain: 0.3 }); snap(ctx.currentTime + 0.01, 0.4, 1800); },
+    splat() { if (!ensure()) return; const t = ctx.currentTime + 0.01; noise(t, 0.22, { type: 'lowpass', freq: 1100, gain: 0.5, wet: 0.2 }); thump(t, { freq: 90, gain: 0.6, dur: 0.18 }); this.glide(500, 90, 0.2, { type: 'triangle', gain: 0.15 }); },
+    poof() { if (!ensure()) return; const t = ctx.currentTime + 0.01; noise(t, 0.5, { type: 'lowpass', freq: 900, gain: 0.4, wet: 0.45, attack: 0.02 }); thump(t, { freq: 62, gain: 0.5, dur: 0.3 }); },
+    sneeze() { if (!ensure()) return; const t = ctx.currentTime + 0.01; const f = noise(t, 0.55, { freq: 3200, q: 0.8, gain: 0.55, wet: 0.35, attack: 0.02 }); f.frequency.exponentialRampToValueAtTime(700, t + 0.5); this.glide(700, 190, 0.3, { type: 'sawtooth', gain: 0.07 }); },
+    whistle() { if (!ensure()) return; [0, 0.55].forEach((at, i) => [587, 740, 880].forEach((f) => this.glide(f * 0.97, f, i ? 0.9 : 0.4, { type: 'triangle', gain: 0.07, at, wet: 0.5 }))); noise(ctx.currentTime + 0.01, 1.3, { freq: 2600, q: 0.6, gain: 0.05, wet: 0.5, attack: 0.1 }); },
+    chug(s = 2) { if (!ensure()) return; const t = ctx.currentTime + 0.01; for (let x = 0, gap = 0.12; x < s; x += gap, gap *= 1.04) { noise(t + x, 0.09, { type: 'lowpass', freq: 1300, gain: 0.22, wet: 0.2 }); thump(t + x, { freq: 85, gain: 0.2, dur: 0.07 }); } },
+    screech() { if (!ensure()) return; this.glide(2900, 1900, 0.7, { type: 'sawtooth', gain: 0.035, wobble: 46 }); noise(ctx.currentTime + 0.01, 0.7, { freq: 4200, q: 5, gain: 0.12, wet: 0.3 }); },
+    hiss(s = 1.4) { if (!ensure()) return; noise(ctx.currentTime + 0.01, s, { type: 'highpass', freq: 3500, gain: 0.2, wet: 0.4, attack: 0.05 }); },
+    clank(k = 1) { if (!ensure()) return; const t = ctx.currentTime + 0.01; ping(520, t, { gain: 0.11 * k, decay: 0.5 }); ping(830, t + 0.02, { gain: 0.07 * k, decay: 0.35 }); noise(t, 0.05, { freq: 2200, q: 2, gain: 0.3 * k, wet: 0.2 }); thump(t, { freq: 100, gain: 0.3 * k, dur: 0.1 }); },
+    stationBell() { if (!ensure()) return; const t = ctx.currentTime + 0.01; [0, 0.4, 0.8].forEach((d) => ping(988, t + d, { gain: 0.1, decay: 1.4, wet: 0.6 })); },
+    burp() { this.glide(150, 72, 0.45, { type: 'sawtooth', gain: 0.16, wobble: 28, wet: 0.15 }); },
+    munch() { if (!ensure()) return; const t = ctx.currentTime + 0.01; for (let i = 0; i < 6; i++) noise(t + i * 0.035 + Math.random() * 0.012, 0.025, { freq: 1500 + Math.random() * 2000, q: 2, gain: 0.25, wet: 0.1 }); },
+    /* A jolly, round "ho, ho, ho". */
+    hohoho() { [0, 0.34, 0.68].forEach((at, i) => { this.glide(175 - i * 8, 118 - i * 8, 0.24, { type: 'sawtooth', gain: 0.09, at }); this.glide(350 - i * 16, 236 - i * 16, 0.24, { type: 'triangle', gain: 0.08, at }); }); },
+    sleighBells(s = 2) { if (!ensure()) return; const t = ctx.currentTime + 0.01; for (let x = 0; x < s; x += 0.11) { noise(t + x, 0.08, { freq: 7600, q: 3, gain: 0.12, wet: 0.3 }); noise(t + x + 0.02, 0.06, { freq: 11000, q: 4, gain: 0.07, wet: 0.3 }); } },
+    firework() { if (!ensure()) return; const t = ctx.currentTime + 0.01; thump(t, { freq: 58, gain: 0.45, dur: 0.4 }); noise(t, 0.5, { type: 'lowpass', freq: 1500, gain: 0.16, wet: 0.6 }); for (let i = 0; i < 18; i++) snap(t + 0.12 + Math.random() * 0.7, 0.05 + Math.random() * 0.06, 4000); },
+    cheer() { this.fanfare(true); this.applause(4.5); },
+
     /* Cut every sound to dead silence (reverb tails included); restore() brings it back. */
     silence(fade = 0.08) {
       if (!ensure() || !api._out) return;

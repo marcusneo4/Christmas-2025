@@ -429,6 +429,8 @@
     document.querySelectorAll('.flying').forEach((el) => { gsap.killTweensOf(el); el.remove(); });
     sleepers.clear();
     XMAS.audio.stopAll();
+    XMAS.cine.stop();
+    XMAS.audio.restore();
     if (sway) { sway.kill(); sway = null; }
     if (lift) { lift.kill(); lift = null; }
     gsap.killTweensOf([...cams, flash, closeup, blackout, ember, look, '.hang', '.bauble', '.ribbon']);
@@ -1092,6 +1094,8 @@
 
     // ACT 3 — roll call: the camera visits each remaining light
     const finals = XMAS.random.shuffle(survivors);
+    // the top three prizes hand over to a scene of their own
+    if (o.cine && XMAS.cine.can(o.cine, finals.length)) return runScene(o, finals, winner, alive);
     if (!quick && finals.length > 1) {
       if (!(await rollCall(finals, alive))) return false;
     } else {
@@ -1275,6 +1279,26 @@
     showPlate({ label: o.plateLabel || 'Lights the star!', name: winner, prize: o.prizeText || '', item: o.item });
     setStatus(null, 'We have a winner!');
     later(() => { if (alive()) finalsEl.innerHTML = ''; }, 800);
+    await wait(1200);
+    return alive();
+  }
+
+  async function runScene(o, finals, winner, alive) {
+    A().stopHeartbeat();
+    A().stopTension(0.3);
+    wrap.classList.add('focus');
+    SP('baubles', { names: finals });                  // the phones follow along, one name dropping at a time
+    const ran = await XMAS.cine.play(o.cine, { names: finals, winner, item: o.item, status: setStatus, sp: SP });
+    if (!ran || !alive()) return false;
+    camHome(0);
+    wrap.classList.remove('focus', 'hush');
+    order.forEach((L) => { L.hot = 0; });
+    const grand = o.cine === 'santa';
+    celebrate(grand);
+    partyLights();
+    showPlate({ label: o.plateLabel || 'Lights the star!', name: winner, prize: o.prizeText || '', item: o.item });
+    setStatus(null, grand ? '1st prize winner!' : 'We have a winner!');
+    XMAS.cine.outro();
     await wait(1200);
     return alive();
   }
