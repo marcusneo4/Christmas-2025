@@ -1,11 +1,18 @@
 /* The 1st prize: Santa's last delivery. A mad flight over the village, trouble in the chimney, and two people creeping to their fireplaces (rooms.js).
    Played live in 3D (see stage3d.js). The draw is already decided; the scene only reveals it. */
-import { T, V, clamp, ss, seg, mix, hash, curve, path, shots, kit, shadows, toy, own, many, sign, letter, canvasTex, halos, reflections, NIGHT, MOON, sky, moonlight, weather, sprites, wob, field, aim, rattle, scene } from './stage3d.js?v=2027n';
-import { rooms, person, phone } from './rooms.js?v=2027n';
+import { T, V, clamp, ss, seg, mix, hash, curve, path, splice, shots, kit, shadows, toy, own, many, sign, letter, canvasTex, halos, reflections, NIGHT, MOON, sky, moonlight, weather, sprites, wob, field, aim, rattle, scene } from './stage3d.js?v=2027o';
+import { rooms, person, phone } from './rooms.js?v=2027o';
 
 /* ---------- When things happen (seconds) ---------- */
 export const CUE = { names: [4.4, 6.5, 8.6, 10.7], moon: 12.9, over: 16.6, shut: 19.4, lock: 21.2, shrug: 22.7, first: 23.3, leave: 24.2, asleep: 26.6, second: 27.5, away: 30.3, touch: 32.3, stop: 33.7, butt: 38.8, hop: 40.3, dive: 42.65,
-  split: 44.3, thud: 47.6, drop: 49.2, look: 50.4, door: 53.0, walk: 56.0, creak: 58.6, creep: 59.8, reach: 62.6, lift: 64.2, shake: 65.8, hush: 68.1, crack: 70.2, hold: 75.9, open: 76.8, full: 79.6, out: 86.0, sky: 88.6, gather: 90.6, words: 92.8, end: 101.0 };
+  split: 43.4, thud: 47.6, drop: 49.2, look: 50.4, door: 53.0, walk: 56.0, creak: 58.6, creep: 59.8, reach: 62.6, lift: 64.2, shake: 65.8, hush: 68.1, crack: 70.2, hold: 75.9, open: 76.8, full: 79.6, out: 86.0, sky: 88.0, gather: 89.4, words: 91.4, end: 101.0 };
+/* The cut (see splice in stage3d.js). The presents land before anybody wakes. */
+export const EDIT = [
+  [0, 5.8, 0, 6.3], [5.8, 8.0, 12.3, 14.5], [8.0, 10.0, 14.5, 16.6], [10.0, 11.0, 17.1, 18.2], [11.0, 12.9, 19.3, 21.2], [12.9, 14.1, 21.25, 22.6], [14.1, 15.6, 22.7, 24.2],
+  [15.6, 18.6, 27.0, 30.1], [18.6, 21.5, 31.9, 35.15], [21.5, 25.3, 35.9, 39.75], [25.3, 27.9, 40.6, 43.3], [27.9, 30.3, 43.4, 46.9], [30.3, 31.4, 49.0, 50.1], [31.4, 32.6, 47.7, 48.88],
+  [32.6, 34.4, 50.35, 52.4], [34.4, 36.7, 53.3, 55.9], [36.7, 38.5, 56.4, 58.6], [38.5, 39.7, 58.6, 59.8], [39.7, 41.3, 59.8, 62.0], [41.3, 42.9, 62.9, 64.95], [42.9, 44.9, 65.65, 67.85], [44.9, 46.9, 68.1, 70.2],
+  [46.9, 51.3, 70.2, 74.6], [51.3, 52.4, 75.9, 76.8], [52.4, 55.0, 76.8, 79.4], [55.0, 59.6, 79.4, 84.0], [59.6, 65.0, 86.0, 91.4], [65.0, 72.0, 91.4, 98.4]
+], EDL = splice(EDIT);
 const CUT = 35.2;                                        // from the landing to the chimney
 const HX = [-15.5, -5.4, 5.4, 15.5], HZ = [-0.6, -3.4, -3.4, -0.6], TURN = [0.30, 0.08, -0.08, -0.30], FRONT = 2.25;
 
@@ -73,45 +80,43 @@ function build(o, renderer, cam) {
     const at = CUE.out + 0.1 + i * 0.46 + hash(i) * 0.3, n = 120, dir = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const u = hash(i * 31 + k) * 2 - 1, a = hash(i * 17 + k * 3) * 6.283, v = 0.75 + hash(k * 7 + i) * 0.35, r = Math.sqrt(1 - u * u); dir.set([Math.cos(a) * r * v, u * v, Math.sin(a) * r * v], k * 3); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(dir, 3)); const c = new T.Color([0xffd25a, 0xff5a4a, 0x5affa0, 0x6aa8ff, 0xff8ad8][i % 5]), u = { age: { value: -1 }, col: { value: c }, size: { value: (i > 6 ? 10 : 7) + hash(i * 3) * 5 }, px: { value: 1000 } };
     const p = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, depthTest: true, blending: T.AdditiveBlending, vertexShader: 'uniform float age, size, px; varying float a; void main(){ float d = (1. - exp(-age * 2.6)) * size; vec3 p = position * d; p.y -= age * age * 1.5; vec4 v = modelViewMatrix * vec4(p, 1.); a = pow(max(0., 1. - age / 2.4), 1.3) * (.7 + .3 * sin(age * 40. + position.x * 90.)); gl_PointSize = clamp(px * .8 / -v.z, 3., 44.); gl_Position = projectionMatrix * v; }', fragmentShader: 'uniform vec3 col; varying float a; void main(){ float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(mix(col, vec3(1.), exp(-d * d * 14.)) * exp(-d * d * 3.) * a * 2.4, 1.); }' }));
-    p.frustumCulled = false; p.position.set(wx + mix(-1, 1, hash(i * 5.7)) * (i > 6 ? 46 : 30), (i > 6 ? 24 : 17) + hash(i * 2.3) * (i > 6 ? 30 : 11), -36 - hash(i * 8) * 14); S.add(p); return { at, p, u, flash: halo(c, 26, S, p.position.x, p.position.y, p.position.z, 0) };
+    p.frustumCulled = false; p.position.set(wx + (i > 9 ? (i % 2 ? 1 : -1) * mix(34, 58, hash(i * 5.7)) : mix(-1, 1, hash(i * 5.7)) * 30), (i > 6 ? 26 : 23) + hash(i * 2.3) * (i > 6 ? 26 : 9), -36 - hash(i * 8) * 14); S.add(p); return { at, p, u, flash: halo(c, 26, S, p.position.x, p.position.y, p.position.z, 0) };
   });
 
   /* ---------- The camera ---------- */
   const look = V(), p = V(), q = V(), r = V(), wind = V(), vel = V(), front = (i, d, h, s = 0) => { const n = V(s, 0, d + FRONT).applyAxisAngle(V(0, 1, 0), TURN[i]); return [HX[i] + n.x, h, HZ[i] + n.z]; };
-  const visit = path(CUE.names.flatMap((at, i) => [[at, ...front(i, 7.0, 2.35, -0.5), ...front(i, 0, 2.15), 36], [at + 1.45, ...front(i, 6.6, 2.3, 0.15), ...front(i, 0, 2.15), 36]]));
   const chase = (t, back, up, on, fov) => { onLine(Math.max(0, gone(t) - back), p); onLine(gone(t) + on, q); return [p.x, Math.max(1.0, p.y + up), p.z, q.x, q.y + 0.9, q.z, fov, clamp((q.x - p.x) * -0.004 * o.m, -0.12, 0.12)]; };
   const at = onLine, film = shots([
-    [0, 0, path([[0, 52, 27, -50, 4, 2, -4, 46], [2.0, 27, 17, -14, -3, 2, 0, 46], [3.6, 3, 9.5, 17, -10, 2.5, -1, 42], [4.6, -9, 5, 16, -14, 2.2, -1, 38]], true)],
-    [3.1, 1.3, visit],
-    [12.2, 1.0, (t) => { const k = seg(t, 12.6, 15); return [EYE.x, EYE.y, EYE.z, EYE.x + MOON.x * 60, EYE.y + MOON.y * 60 - 1, EYE.z + MOON.z * 60, mix(21, 17, k)]; }],
+    [0, 0, path([[0, 52, 27, -50, 4, 2, -4, 46], [1.5, 33, 14, -8, 8, 2.5, -2, 46], [2.5, 21, 4.6, 12.5, 14, 2.6, -0.6, 42], [3.1, 16, 3.6, 13, 13, 2.6, -1, 42], [5.7, -13, 3.4, 13, -15, 2.6, -1, 42], [6.3, -15, 3.4, 13, -16, 3, -1, 42]], true)],
+    [12.0, 0, (t) => { const k = seg(t, 12.6, 15); return [EYE.x, EYE.y, EYE.z, EYE.x + MOON.x * 60, EYE.y + MOON.y * 60 - 1, EYE.z + MOON.z * 60, mix(21, 17, k)]; }],
     [14.35, 0.9, (t) => { at(gone(t) + 2, q); return [0.9, 1.9, 13.5, q.x, q.y, q.z, 56]; }],
-    [16.95, 1.0, (t) => chase(t, 11, 2.6, 5, 60)],
+    [16.62, 0, (t) => chase(t, 11, 2.6, 5, 60)],
     // the first roof: nailed up, chained and padlocked
-    [CUE.shut - 0.1, 0, (t) => { const k = seg(t, CUE.shut, CUE.lock), a = top(oA, 0, 1.75, 0), b = top(oA, mix(-1.6, -1.1, k) * o.m, mix(1.9, 1.6, k), mix(10.2, 9.2, k)); return [b.x, b.y, b.z, a.x, a.y, a.z, 42]; }],
+    [CUE.shut - 0.1, 0, (t) => { const k = seg(t, CUE.shut, CUE.lock); return [...front(oA, mix(11.5, 10.8, k), 2.6, -1.2 * o.m), ...front(oA, -1.5, 5.3), 47]; }],
     [CUE.lock, 0, (t) => { const k = seg(t, CUE.lock, CUE.shrug), a = top(oA, 0, -0.32, 0.3), b = top(oA, mix(-0.5, 0.3, k), mix(0.1, -0.1, k), mix(3.4, 2.8, k)); return [b.x, b.y, b.z, a.x, a.y, a.z, 38]; }],
-    [CUE.shrug, 0, (t) => { const k = seg(t, CUE.shrug, CUE.leave), a = top(oA, 0, 2.3, 0), b = top(oA, 0.6 * o.m, 2.3, mix(8.2, 6.8, k)); return [b.x, b.y, b.z, a.x, a.y, a.z, 40]; }],
+    [CUE.shrug, 0, (t) => { const k = seg(t, CUE.shrug, CUE.leave); return [...front(oA, mix(10.8, 9.8, k), 2.6, -1.2 * o.m), ...front(oA, -1.5, 5.3), 47]; }],
     [CUE.leave, 0, (t) => chase(t, 9.5, 2.4, 6, 60)],
     // the second: just as he gets there, the lights go out
     [CUE.asleep, 0, (t) => { const k = seg(t, CUE.asleep, CUE.away); return [...front(oB, mix(12.5, 11.4, k), 2.5, 1.2 * o.m), ...front(oB, -1.5, 4.7), 47]; }],
-    [CUE.away + 0.1, 0.7, (t) => chase(t, 10, 2.4, 5, 60)],
-    [31.3, 0.8, (t) => { const k = seg(t, CUE.touch + 0.3, CUE.stop + 0.2); at(gone(t) + mix(1, 9.6, k), q); return [mix(-2, -6.5, k) * o.m, 1.2, mix(20, 16.6, k), q.x, q.y + 1.25, q.z, mix(48, 42, k)]; }],
-    [CUT, 0, (t) => { const k = seg(t, CUT, CUE.hop), a = top(first, -0.55, 0.35, 0), b = top(first, mix(-1.1, -0.8, k), mix(0.2, 0.4, k), mix(8.2, 7.0, k)); return [b.x, b.y, b.z, a.x, a.y, a.z, 34]; }],
-    [CUE.hop, 0, (t) => { const k = seg(t, CUE.hop, CUE.dive), a = top(second, 0, mix(1.75, 1.2, seg(t, 41.1, 41.6)), 0), b = top(second, mix(1.2, 0.8, k), 0.9, mix(8.6, 7.0, k)); return [b.x, b.y, b.z, a.x, a.y, a.z, 38]; }],
+    [CUE.away + 0.1, 0, (t) => chase(t, 10, 2.4, 5, 60)],
+    [31.55, 0, (t) => { const k = seg(t, CUE.touch + 0.3, CUE.stop + 0.2); at(gone(t) + mix(1, 9.6, k), q); return [mix(-2, -6.5, k) * o.m, 1.2, mix(20, 16.6, k), q.x, q.y + 1.25, q.z, mix(48, 42, k)]; }],
+    [CUT, 0, (t) => { const k = seg(t, CUT, CUE.hop), a = top(first, -1.0, -0.9, 0), b = top(first, mix(-1.4, -1.1, k), mix(-1.2, -1.0, k), mix(10.0, 9.0, k)); return [b.x, b.y, b.z, a.x, a.y, a.z, 41]; }],
+    [CUE.hop, 0, (t) => { const k = seg(t, CUE.hop, CUE.dive), a = top(second, -0.6, mix(0.1, -0.55, seg(t, 41.1, 41.6)), 0), b = top(second, mix(0.6, 0.2, k), -1.0, mix(10.6, 9.6, k)); return [b.x, b.y, b.z, a.x, a.y, a.z, 47]; }],
     [CUE.out, 0, (t) => { const k = seg(t, CUE.out, CUE.sky + 1); return [wx * 0.72, mix(2.4, 3.6, k), mix(12.5, 17, k), wx * 0.86, mix(3.6, 5.6, k), -4, mix(44, 48, k)]; }],
     // and up, into the sky
     [CUE.sky, 3.2, (t) => { const k = seg(t, CUE.sky, CUE.end); return [wx * 0.72, mix(3.6, 5.0, k), 18, wx * 0.76, 32.5, -32, mix(50, 53, k)]; }]
   ]);
 
   /* ---------- One moment ---------- */
-  const lit = (h, v, name = v) => { h.m.window.emissiveIntensity = 1.5 * v; h.l.intensity = 16 * v; h.m.bulbR.emissiveIntensity = h.m.bulbG.emissiveIntensity = h.m.bulbY.emissiveIntensity = 1.6 * v; h.h.forEach((x) => { x.material.opacity = 0.28 * v; }); h.sign.emissiveIntensity = 0.34 * name; h.m.window.color.setScalar(mix(0.10, 1, clamp(v))); };
-  const moment = (t) => {
+  const lit = (h, v, name = v) => { h.m.window.emissiveIntensity = 1.5 * v; h.l.intensity = 16 * v; h.m.bulbR.emissiveIntensity = h.m.bulbG.emissiveIntensity = h.m.bulbY.emissiveIntensity = 1.6 * v; h.h.forEach((x) => { x.material.opacity = 0.28 * v; }); h.sign.emissiveIntensity = 0.34 * name; h.m.inside.emissiveIntensity = 1.2 * v; h.m.window.color.setScalar(mix(0.10, 1, clamp(v))); };
+  const moment = (t, real = t) => {
     const flying = t > 12.4 && t < CUT, after = t > CUE.out - 0.2;
-    if (t > CUE.split + 0.72 && t < CUE.out) return { veil: 0, white: 0, draw: () => inner(cam, t) };
+    if (t > CUE.split + 0.72 && t < CUE.out) return { veil: 0, white: 0, draw: () => inner(cam, t, real) };
     // the houses: he passes, and the lights are gone
     homes.forEach((h, i) => {
       const out = i === o.outs[0] ? CUE.first : i === o.outs[1] ? CUE.second : 0; let v = 1;
-      if (out && t > out) { const e = t - out - 0.12; v = e < 0 ? 1 : i === o.outs[1] ? (e < 0.02 ? 0.5 : 0) : e < 0.55 ? (Math.sin(e * 60) > 0 ? 0.7 : 0.1) : 0; }
-      if (after) v = i === o.win ? 1.2 : 0.55; if (i === first && t > CUE.butt && t < CUE.butt + 0.6) v *= Math.sin(t * 60) > 0 ? 1 : 0.3; if (i === second && t > CUE.dive && t < CUE.dive + 0.6) v *= Math.sin(t * 60) > 0 ? 1 : 0.3;
+      if (out && t > out) { const e = t - out - 0.12; v = e < 0 ? 1 : i === o.outs[1] ? (e < 0.02 ? 0.5 : 0) : e < 0.55 ? (Math.sin(e * 22) > 0 ? 0.7 : 0.1) : 0; }
+      if (after) v = i === o.win ? 1.2 : 0.55; if (i === first && t > CUE.butt && t < CUE.butt + 0.6) v *= Math.sin(t * 20) > 0 ? 1 : 0.4; if (i === second && t > CUE.dive && t < CUE.dive + 0.6) v *= Math.sin(t * 20) > 0 ? 1 : 0.4;
       lit(h, v, v); { const q = i === first ? t - CUE.butt : i === second ? t - CUE.dive - 0.15 : -1, b = q > 0 && !after ? Math.exp(-q * 4) * Math.sin(q * 34) : 0; h.g.scale.set(1 + 0.02 * b, 1 - 0.035 * b, 1); }
     });
     // the winner comes out to look
@@ -124,7 +129,7 @@ function build(o, renderer, cam) {
       const d = gone(t), landed = seg(t, CUE.touch - 0.1, CUE.touch + 0.1), run = d * 1.05; seat(sled, d, 0, t, landed ? 0 : 0.12 * Math.sin(t * 5)); if (t > CUE.touch) sled.rotation.z += 0;
       deer.forEach((k) => { const ph = run + k.i * 1.3, move = t < CUE.stop ? 1 : 0; seat(k.g, d + k.d, k.z, t, landed ? 0.02 : 0.16 * Math.sin(ph) + 0.1 * Math.sin(t * 5 + 1)); k.front.rotation.z = move * 0.75 * Math.sin(ph); k.back.rotation.z = move * -0.75 * Math.sin(ph + 0.6); });
     } else if (lap) {                                                  // one last time, across the fireworks
-      const e = (t - CUE.out - 1.2) % 11.5, second_ = t - CUE.out - 1.2 > 11.5, dir = second_ ? o.lapDir : -o.lapDir, x0 = wx * 0.8 + dir * (-44 + e * 9), alt = mix(15.5, 21.5, seg(t, CUE.sky, CUE.sky + 2.5)) + (second_ ? 1 : 0), y0 = alt + 2.4 * Math.sin(e * 0.55); const place = (g, d, z, hop) => { const x = x0 + dir * d; g.position.set(x, alt + 2.4 * Math.sin((e + d / 9.5) * 0.55) + hop, -19 + z); g.rotation.set(0, dir > 0 ? 0 : Math.PI, 0.13 * Math.cos((e + d / 9.5) * 0.55)); }; void y0;
+      const e = t - CUE.out - 1.2, second_ = false, dir = second_ ? o.lapDir : -o.lapDir, x0 = wx * 0.8 + dir * (-44 + e * 9), alt = mix(15.5, 19.4, seg(t, CUE.sky, CUE.sky + 2.5)) + (second_ ? 1 : 0), y0 = alt + 2.4 * Math.sin(e * 0.55); const place = (g, d, z, hop) => { const x = x0 + dir * d; g.position.set(x, alt + 1.2 * Math.sin((e + d / 9.5) * 0.55) + hop, -19 + z); g.rotation.set(0, dir > 0 ? 0 : Math.PI, 0.13 * Math.cos((e + d / 9.5) * 0.55)); }; void y0;
       place(sled, 0, 0, 0); deer.forEach((k) => { const ph = e * 11 + k.i * 1.3; place(k.g, k.d, k.z, 0.14 * Math.sin(ph)); k.front.rotation.z = 0.75 * Math.sin(ph); k.back.rotation.z = -0.75 * Math.sin(ph + 0.6); });
     }
     sled.updateMatrixWorld(); lantern.position.copy(sled.position); lantern.position.y += 2.6;
@@ -136,41 +141,41 @@ function build(o, renderer, cam) {
     boom.forEach((s, i) => { const b = i < 26 ? CUE.touch + i * 0.045 : hitT + hash(i) * 0.15, g = t - b, l = 1.5; s.visible = g > 0 && g < l; if (!s.visible) return; if (i < 26) onLine(gone(b), s.position); else s.position.set(MAN.x, 1, MAN.z); const a = hash(i * 3) * 6.28, v = 1 + hash(i * 5) * 2.4; s.position.x += Math.cos(a) * v * g; s.position.z += Math.sin(a) * v * g + 0.4; s.position.y += 0.4 + g * 1.2; s.scale.setScalar(1.1 + g * 2.6); s.material.opacity = 0.6 * Math.pow(1 - g / l, 1.4); });
     // up on the roof: head first and stuck fast, until the leader lends a nose; then the other house, the usual way in
     {
-      const on = t > CUE.shut - 0.1 && t < CUE.leave; lid.visible = board.visible = true; lockL.intensity = on ? 9 : 0; const tug = t > CUE.lock + 0.2 && t < CUE.shrug - 0.3 ? Math.sin(t * 34) * (0.5 + 0.5 * Math.sin(t * 5)) : 0; lid.rotation.z = 0.035 * tug; board.rotation.z = 0.07 + 0.06 * tug;
+      const on = t > CUE.shut - 0.1 && t < CUE.leave; lid.visible = board.visible = t > CUE.over; lockL.intensity = on ? 9 : 0; const tug = t > CUE.lock + 0.2 && t < CUE.shrug - 0.3 ? Math.sin(t * 34) * (0.5 + 0.5 * Math.sin(t * 5)) : 0; lid.rotation.z = 0.035 * tug; board.rotation.z = 0.07 + 0.06 * tug;
       zees.forEach((z, i) => { const b = CUE.second + 0.5 + i * 0.8, g = t - b, l = 2.6; z.visible = g > 0 && g < l && t < CUE.away + 0.3; if (!z.visible) return; z.position.copy(top(oB, Math.sin(g * 2.4) * 0.4 + g * 0.35, 0.5 + g * 0.95, 0)); z.scale.setScalar(0.9 + g * 0.7); z.material.opacity = Math.min(1, g * 4) * (1 - g / l); });
     }
-    const nope = t > CUE.shut - 0.1 && t < CUE.leave && !(t > CUE.lock && t < CUE.shrug), gag = t > CUT && t < CUE.hop, hop = t >= CUE.hop && t < CUE.split + 0.8; legs.forEach((g) => { g.visible = gag || hop || nope; }); coat.visible = hop || nope;
+    const nope = t > CUE.shut - 0.1 && t < CUE.leave, gag = t > CUT && t < CUE.hop, hop = t >= CUE.hop && t < 43.36; legs.forEach((g) => { g.visible = gag || hop || nope; }); coat.visible = hop || nope;
     if (nope) {                                                        // stamp, stamp… and a shrug
       const e = t - CUE.shut, fall = 5 * Math.pow(1 - clamp((e + 0.1) / 0.42), 2), hopA = [0.95, 1.4].reduce((a, k) => a + 0.42 * Math.max(0, Math.sin(clamp((e - k) / 0.36) * Math.PI)), 0), sh_ = 0.10 * (seg(t, CUE.shrug + 0.25, CUE.shrug + 0.45) - seg(t, CUE.shrug + 0.8, CUE.shrug + 1.0)), up = 9 * Math.pow(clamp((t - CUE.leave + 0.3) / 0.3), 2), y = 1.76 + fall + hopA + up;
       coat.scale.set(1, 1, 1); coat.position.copy(top(oA, 0, y + sh_, 0)); coat.rotation.set(0, TURN[oA] + 0.35 * Math.sin(t * 2.2) * (t < CUE.lock ? 1 : 0), 0.14 * (seg(t, CUE.shrug + 0.2, CUE.shrug + 0.5) - seg(t, CUE.shrug + 0.9, CUE.shrug + 1.2)) * o.m); legs.forEach((g, i) => { const k = i ? 1 : -1; g.position.copy(top(oA, k * 0.2, y, 0)); g.rotation.set(0, TURN[oA], 0, 'YXZ'); });
     } else if (gag) {
-      const e = t - CUE.butt, kick = 1 - seg(t, 37.5, 37.7) * (1 - seg(t, 38.2, 38.4)), down = e > 0 ? Math.min(3, 26 * e * e) : 0, ooh = 0.12 * Math.max(0, Math.sin((t - CUT) * 5.5)) * kick; legs.forEach((g, i) => { const s = i ? 1 : -1; g.position.copy(top(first, s * 0.17, 0.05 + ooh - down, 0)); g.rotation.set(Math.PI + kick * 0.55 * Math.sin(t * 13 + i * Math.PI), TURN[first], s * (0.12 + 0.10 * Math.sin(t * 9)), 'YXZ'); });
-      const d = deer[4], charge = t < 38.35 ? mix(-6.5, -2.75, seg(t, 36.3, 37.6)) - 0.55 * seg(t, 37.85, 38.35) : mix(-3.3, -1.75, Math.pow(seg(t, 38.35, CUE.butt), 2)) - 0.9 * seg(t, CUE.butt + 0.1, CUE.butt + 0.6), ph = t * 7; d.g.visible = true; d.g.position.copy(top(first, charge, -0.50 + 0.10 * Math.sin(t * 3), 0)); d.g.rotation.set(0, TURN[first], -0.28 * (seg(t, 38.3, 38.7) - seg(t, 38.9, 39.3)) + 0.06 * Math.sin(t * 3)); d.front.rotation.z = 0.35 * Math.sin(ph); d.back.rotation.z = -0.35 * Math.sin(ph + 0.6);
+      const e = t - CUE.butt, kick = 1 - seg(t, 37.5, 37.7) * (1 - seg(t, 38.2, 38.4)), down = e > 0 ? Math.min(3, 26 * e * e) : 0, ooh = 0.12 * Math.max(0, Math.sin((t - CUT) * 5.5)) * kick; legs.forEach((g, i) => { const s = i ? 1 : -1; const thin = 1 - 0.45 * clamp(down / 0.6); g.visible = down < 1.5; g.scale.set(thin, 1, thin); g.position.copy(top(first, s * 0.17 * thin, 0.05 + ooh - down, 0)); g.rotation.set(Math.PI + kick * 0.55 * Math.sin(t * 13 + i * Math.PI), TURN[first], s * (0.12 + 0.10 * Math.sin(t * 9)), 'YXZ'); });
+      const d = deer[4], charge = t < 38.35 ? mix(-6.5, -2.75, seg(t, 36.3, 37.6)) - 0.55 * seg(t, 37.85, 38.35) : mix(-3.3, -2.05, Math.pow(seg(t, 38.35, CUE.butt), 2)) - 0.9 * seg(t, CUE.butt + 0.1, CUE.butt + 0.6), ph = t * 7; d.g.visible = true; d.g.position.copy(top(first, charge, -0.50 + 0.10 * Math.sin(t * 3), 0)); d.g.rotation.set(0, TURN[first], -0.28 * (seg(t, 38.3, 38.7) - seg(t, 38.9, 39.3)) + 0.06 * Math.sin(t * 3)); d.front.rotation.z = 0.35 * Math.sin(ph); d.back.rotation.z = -0.35 * Math.sin(ph + 0.6);
     } else if (hop) {
       const e = t - CUE.hop, squeeze = seg(t, 42.05, 42.5), plop = seg(t, 41.15, 41.35), y = mix(1.60, 0.02, plop) + 0.55 * Math.sin(clamp((e - 0.55) / 0.3) * Math.PI) + (plop >= 1 && squeeze <= 0 ? 0.05 * Math.sin(t * 22) : 0) - (t > CUE.dive ? 40 * (t - CUE.dive) * (t - CUE.dive) : 0), stuck = plop * (1 - squeeze); void e;
-      coat.position.copy(top(second, 0, Math.max(-6, y), 0)); coat.rotation.set(0, TURN[second], 0.13 * Math.sin(t * 14) * stuck); coat.scale.set(mix(1, 0.52, squeeze), mix(1, 1.3, squeeze), mix(1, 0.52, squeeze)); legs.forEach((g, i) => { const s = i ? 1 : -1; g.visible = plop < 0.6; g.position.copy(top(second, s * 0.2, y, 0)); g.rotation.set(0, TURN[second], 0, 'YXZ'); });
+      coat.position.copy(top(second, 0, Math.max(-6, y), 0)); coat.rotation.set(0, TURN[second], 0.13 * Math.sin(t * 14) * stuck); coat.scale.set(mix(1, 0.34, squeeze), mix(1, 1.18, squeeze), mix(1, 0.34, squeeze)); legs.forEach((g, i) => { const s = i ? 1 : -1; g.visible = plop < 0.05; g.scale.set(1, 1, 1); g.position.copy(top(second, s * 0.2, y, 0)); g.rotation.set(0, TURN[second], 0, 'YXZ'); });
     }
     black.forEach((s, i) => { const early = t < CUT, h = early ? oA : i % 2 ? second : first, b = early ? CUE.shut + (i % 2 ? 1.3 : 1.75) + hash(i) * 0.05 : (h === first ? CUE.butt + 0.12 : CUE.dive + 0.3) + hash(i) * 0.3, g = t - b, l = early ? 0.8 : 1.8; s.visible = g > 0 && g < l && (early ? nope : h === first ? gag : hop); s.material.color.set(early ? 0xe8eefc : 0x3a3644); if (!s.visible) return; const a = hash(i * 3) * 6.28; s.position.copy(top(h, Math.cos(a) * g * 0.8, 0.2 + g * (1.3 + hash(i * 5)), Math.sin(a) * g * 0.6)); s.scale.setScalar(0.5 + g * 1.3); s.material.opacity = 0.75 * (1 - g / l); });
     shows.forEach((s) => { const g = t - s.at; s.p.visible = g > 0 && g < 2.4; s.u.age.value = g; s.u.px.value = 540 / Math.tan(cam.fov * Math.PI / 360); s.flash.material.opacity = g > 0 ? 0.55 * Math.exp(-g * 5) : 0; });
-    words.G.visible = t > CUE.gather - 0.3; if (words.G.visible) { words.u.k.value = clamp((t - CUE.gather) / (CUE.words - CUE.gather)); words.u.t.value = t; words.u.px.value = 540 / Math.tan(cam.fov * Math.PI / 360); words.m.material.opacity = seg(t, CUE.words - 0.4, CUE.words + 0.8); words.G.position.set(wx * 0.78, 39.0, -36); words.G.scale.setScalar(1.62); words.G.lookAt(wx * 0.72, 4.8, 18); }
+    words.G.visible = t > CUE.gather - 0.3; if (words.G.visible) { words.u.k.value = clamp((t - CUE.gather) / (CUE.words - CUE.gather)); words.u.t.value = t; words.u.px.value = 540 / Math.tan(cam.fov * Math.PI / 360); words.m.material.opacity = seg(t, CUE.words - 0.4, CUE.words + 0.8); words.G.position.set(wx * 0.78, 41.0, -36); words.G.scale.setScalar(1.62); words.G.lookAt(wx * 0.72, 4.8, 18); }
     // light and camera
     let bursts = 0; shows.forEach((s) => { const g = t - s.at; if (g > 0) bursts += Math.exp(-g * 4); }); const dim = 1; hemi.intensity = 0.78 * dim + 0.35 * Math.min(1.5, bursts); sun.intensity = 1.3 * dim; S.environmentIntensity = 0.55 * dim;
-    const c = film(t), fast = (t > CUE.shut - 0.1 && t < CUE.leave || t > CUE.asleep && t < CUE.away ? 0 : 1) * seg(t, 16.4, 17.2) * (1 - seg(t, 31.7, 32.5)); rattle(c, t, 0.02 * fast + 0.10 * Math.exp(-Math.abs(t - CUE.over) * 5) + 0.05 * (t > CUE.touch ? Math.exp(-(t - CUE.touch) * 1.8) : 0) + 0.004); aim(cam, c, look); heaven.position.copy(cam.position); sun.follow(cam, look, V(20, 32, 22), 22);
+    const c = film(t), fast = (t > CUE.shut - 0.1 && t < CUE.leave || t > CUE.asleep && t < CUE.away ? 0 : 1) * seg(t, 16.4, 17.2) * (1 - seg(t, 31.7, 32.5)); rattle(c, real, 0.02 * fast + 0.10 * Math.exp(-Math.abs(t - CUE.over) * 5) + 0.05 * (t > CUE.touch ? Math.exp(-(t - CUE.touch) * 1.8) : 0) + 0.004); aim(cam, c, look); heaven.position.copy(cam.position); sun.follow(cam, look, V(20, 32, 22), 22);
     if (fast > 0) { onLine(gone(t), p); onLine(gone(t) + 1, q); vel.copy(q).sub(p).multiplyScalar(-1.5); } wind.set(-t * 0.5, 0, 0); air(cam, t, wind, 0.8 * mix(0.5, 1, dim), vel, 0.4 * fast);
-    const v = { veil: 1 - seg(t, 0.1, 1.4), white: 0 }; if (t > CUE.split && t < CUE.out) v.draw = () => { renderer.render(S, cam); inner(cam, t); }; else if (t >= CUE.out) v.white = 0.9 * (1 - seg(t, CUE.out, CUE.out + 0.5)); return v;
+    const v = { veil: 1 - seg(t, 0.1, 1.4), white: 0 }; if (t > CUE.split && t < CUE.out) v.draw = () => { renderer.render(S, cam); inner(cam, t, real); }; else if (t >= CUE.out) v.white = 0.9 * (1 - seg(t, CUE.out, CUE.out + 0.5)); return v;
   };
   return { S, sun, moment };
 }
 
 const film = scene({
-  sound: 'film/santa.m4a', end: CUE.end, titled: [0.7, 3.6], warm: [3, 14, 20.5, 28, 37, 46, 55, 70, 78, 88, 95], white: '#fff1cf',
+  sound: 'film/santa.m4a', edit: EDL, titled: [0.4, 2.3], warm: [3, 7, 11.5, 16, 20, 23, 26.5, 29, 31, 35, 45, 49, 57, 61, 68], white: '#fff1cf',
   // one outer chimney is locked and the other house has gone to bed; the last two stand side by side. Who lives where, which way he flies and which roof he tries first are all by lot.
   plan(o) {
     const R = XMAS.random.randomInt, w = 1 + R(2), names = []; names[w] = o.winner; names[3 - w] = o.order[2]; const phone = !o.prize || /phone/i.test(o.prize); const m = R(2) ? 1 : -1, outs = m > 0 ? [3, 0] : [0, 3]; names[outs[0]] = o.order[0]; names[outs[1]] = o.order[1];
     return { names, winner: o.winner, winnerSide: w - 1, phone, win: w, outs, m, side: R(2) ? 1 : -1, lapDir: R(2) ? 1 : -1 };
   },
   build,
-  cues: (p, o) => [...CUE.names.map((at, i) => [at - 0.2, () => o.sp('lit', { name: p.names[i] })]), [CUE.moon - 0.4, () => o.sp('lit', { name: null })],
+  cues: (p, o) => [...[3.3, 4.2, 5.0, 5.8].map((at, i) => [at - 0.2, () => o.sp('lit', { name: p.names[3 - i] })]), [12.4, () => o.sp('lit', { name: null })],
     [CUE.first + 0.8, () => { o.sp('burst', { name: p.names[p.outs[0]] }); o.status(3, 'houses left'); }], [CUE.second + 0.8, () => { o.sp('burst', { name: p.names[p.outs[1]] }); o.status(2, 'Final two'); }],
     [CUE.full + 0.1, () => { o.sp('burst', { name: o.order[2] }); o.status(1, '1st prize winner!'); }]]
 });

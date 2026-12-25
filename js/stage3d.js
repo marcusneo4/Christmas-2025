@@ -36,6 +36,13 @@ export function travel(keys, t0, t1) {
   for (let i = 1; i <= (t1 - t0) / dt + 2; i++) a[i] = a[i - 1] + v(t0 + (i - 0.5) * dt) * dt;
   return (t) => { const f = clamp((t - t0) / dt, 0, a.length - 1.001), i = Math.floor(f); return a[i] + (a[i + 1] - a[i]) * (f - i); };
 }
+/* The cut: rows of [from, to, film from, film to], in seconds of the finished picture and of the uncut film. Where the film time jumps there is a hard cut;
+   a row may also run faster, slower or stand still. film(t) gives the film time to draw; when(f) says when film moment f is on screen. */
+export function splice(rows) {
+  const last = rows[rows.length - 1], film = (t) => { const r = rows.find((q) => t < q[1]) || last; const k = (t - r[0]) / (r[1] - r[0]); return r === last && t > r[1] ? r[3] + t - r[1] : mix(r[2], r[3], Math.max(0, k)); };
+  const when = (f) => { const r = rows.find((q) => f >= q[2] - 1e-6 && f <= q[3] + 1e-6 && q[3] > q[2]); if (r) return r[0] + (f - r[2]) / (r[3] - r[2]) * (r[1] - r[0]); const n = rows.filter((q) => q[2] > f).sort((a, b) => a[2] - b[2])[0]; return n ? n[0] : last[1]; };
+  return { film, when, end: last[1] };
+}
 /* Camera shots [start, blend seconds, (t) => [x, y, z, lookX, lookY, lookZ, fov, roll]]; each one melts into the next. */
 export function shots(list) {
   return (t) => {
@@ -53,7 +60,7 @@ export function shots(list) {
 /* ---------- The toy kit ---------- */
 export let kit = null; let loading = null;
 export function load() {
-  loading = loading || new T.GLTFLoader().loadAsync('models/toys.glb?v=2027n').then((g) => {
+  loading = loading || new T.GLTFLoader().loadAsync('models/toys.glb?v=2027o').then((g) => {
     const by = {}; g.scene.children.slice().forEach((o) => { by[o.name] = o; if (!/^flame/.test(o.name)) o.position.set(0, 0, 0); }); kit = by;
   }).catch((e) => { loading = null; throw e; });
   return loading;
@@ -170,7 +177,7 @@ export const rattle = (c, t, k) => { c[0] += k * (Math.sin(t * 31) + Math.sin(t 
 /* ---------- The player ----------
    d: { sound, end, titled: [from, to], plan(o), build(plan, renderer, cam) => (t) => { veil, white }, warm: [t…], cues(plan, o) => [[t, fn]…] } */
 export function scene(d) {
-  let cur = null;
+  let cur = null; const END = d.edit ? d.edit.end : d.end;
   function stop(fade = 0) {
     const r = cur; cur = null; if (!r) return;
     const end = () => { if (r.ended) return; r.ended = true; r.dead = true; cancelAnimationFrame(r.raf); gsap.killTweensOf(r.root); if (r.sound) { r.sound.pause(); r.sound.removeAttribute('src'); } r.renderer.dispose(); r.renderer.forceContextLoss(); r.root.remove(); };
@@ -186,15 +193,15 @@ export function scene(d) {
     document.getElementById('stage').append(root);
     const renderer = new T.WebGLRenderer({ canvas: root.querySelector('canvas'), antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(1); renderer.setSize(1920, 1080, false); renderer.toneMapping = T.NeutralToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
-    const run = cur = { root, renderer, dead: false, t: 0, finish() {} };
+    const run = cur = { root, edit: d.edit, renderer, dead: false, t: 0, finish() {} };
     return new Promise((resolve, reject) => {
       run.finish = (ok) => { if (!run.done) { run.done = true; resolve(ok); } };
       try {
         const plan = run.plan = d.plan(o), cam = new T.PerspectiveCamera(34, 1920 / 1080, 0.12, 700), made = d.build(plan, renderer, cam), veil = root.querySelector('.film-veil');
-        const show = run.show = (t) => { const v = made.moment(t); if (o.go && t < 1.8) v.veil = 0; veil.style.background = v.white > v.veil ? (v.tone || d.white || '#25304f') : '#02040c'; veil.style.opacity = Math.max(v.veil, v.white || 0); if (v.draw) v.draw(); else renderer.render(made.S, cam); };
+        const show = run.show = (t) => { const v = made.moment(d.edit ? d.edit.film(t) : t, t); if (o.go && t < 1.8) v.veil = 0; veil.style.background = v.white > v.veil ? (v.tone || d.white || '#25304f') : '#02040c'; veil.style.opacity = Math.max(v.veil, v.white || 0); if (v.draw) v.draw(); else renderer.render(made.S, cam); };
         (d.warm || [1]).forEach(show);                              // draw each place once, so nothing hitches later
         const sound = run.sound = new Audio(d.sound); sound.preload = 'auto'; sound.muted = XMAS.audio.isMuted();
-        const cues = d.cues(plan, o).sort((a, b) => a[0] - b[0]);
+        const cues = d.cues(plan, o).map(([at, f]) => [d.edit ? d.edit.when(at) : at, f]).sort((a, b) => a[0] - b[0]);
         let last = 0, slow = 0, seen = 0, level = 0, started = false;
         const tick = (now) => {
           if (run.dead) return; run.raf = requestAnimationFrame(tick); if (run.hold) return;
@@ -205,7 +212,7 @@ export function scene(d) {
           sound.muted = XMAS.audio.isMuted();
           while (cues.length && run.t >= cues[0][0]) cues.shift()[1]();
           root.classList.toggle('titled', run.t > d.titled[0] && run.t < d.titled[1]);
-          if (run.t >= d.end) { run.t = d.end; run.finish(true); }
+          if (run.t >= END) { run.t = END; run.finish(true); }
           show(run.t + (run.done ? Math.min(1.4, (now - (run.over = run.over || now)) / 1000) : 0));
           // a slower machine gets a smaller picture rather than a jerky one
           if (raw > 0) { const w = raw > 0.12 ? 0.3 : 0.04; slow = slow * (1 - w) + Math.min(raw, 0.5) * w; if (++seen > (slow > 0.1 ? 6 : 60) && slow > 0.025 && level < 3) { level++; seen = 0; renderer.setPixelRatio([1, 0.8, 0.62, 0.5][level]); if (level === 2 && made.sun) { made.sun.shadow.mapSize.set(1024, 1024); if (made.sun.shadow.map) { made.sun.shadow.map.dispose(); made.sun.shadow.map = null; } } } }

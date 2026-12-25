@@ -65,7 +65,10 @@ def bells(t0,t1,step,g=.03):
     while t<t1:
         for f in(4100,5230,6470): x=ar(.09); put(np.sin(2*np.pi*(f+rng.uniform(-60,60))*x)*np.exp(-x*45),t+rng.normal()*.004,g,rng.uniform(-.5,.5),.3)
         t+=step
-def heart(t0,g=.4): boom(t0,g,58,.32,.3); boom(t0+.2,g*.65,50,.28,.3)
+def heart(t0,g=.4):
+    for d,a,f in((0,1,150),(.2,.65,125)):
+        boom(t0+d,g*a,58,.32,.3); t=ar(.22); p=2*np.pi*np.cumsum(f*(.62+.38*np.exp(-t*30)))/SR
+        put((np.sin(p)+.35*np.sin(2*p))*np.exp(-t*16)*np.minimum(1,t/.004),t0+d,g*a*.75,0,.3)
 NN=dict(C=0,D=2,E=4,F=5,G=7,A=9,B=11)
 def mm(n): v=NN[n[0]]; k=n[1:]; v+=k.count('#')-k.count('b'); return v+(int(k[-1])+1)*12
 def pizz(m,t0,g=.12,pan=0): t=ar(.4); f=hz(m); put((np.sin(2*np.pi*f*t)+.5*np.sin(4*np.pi*f*t)*np.exp(-t*8)+.25*np.sin(6*np.pi*f*t)*np.exp(-t*14))*np.exp(-t*12)*np.minimum(1,t/.002),t0,g,pan,.3)
@@ -77,12 +80,15 @@ def play(tune,t0,q,fn,shift=0):
         if p!='R': fn(mm(p)+shift,t0+b*q,d*q)
         b+=d
     return t0+b*q
+LOUD=dict(rail=.97)
 def finish(name,duck=[(0,1)],trim=1.0):
     global dry,wet
     n=int(SR*2.6); t=np.arange(n)/SR; ir=rng.normal(size=(n,2))*np.exp(-t*2.8)[:,None]; b_,a_=sg.butter(1,4200/(SR/2)); ir=sg.lfilter(b_,a_,ir,axis=0); ir[:int(.015*SR)]=0; ir/=np.sqrt((ir**2).sum(0))
     rev=np.stack([sg.fftconvolve(wet[:,c],ir[:,c])[:len(wet)] for c in(0,1)],1); ts=np.arange(len(rev))/SR; k=np.interp(ts,*zip(*duck))
     m=((dry+rev*.7)*k[:,None])[:N]; b_,a_=sg.butter(2,28/(SR/2),'high'); m=sg.lfilter(b_,a_,m,axis=0); m[-int(1.5*SR):]*=np.linspace(1,0,int(1.5*SR))[:,None]
-    m*=.95/np.quantile(np.abs(m),.9995); m=np.tanh(m*1.1)*.92; wf.write(f'/home/claude/film/{name}.wav',SR,(m*32767).astype(np.int16))
+    m/=np.quantile(np.abs(m),.9995)
+    lo=sg.sosfilt(sg.butter(2,110,'low',fs=SR,output='sos'),m,axis=0); h=np.tanh(lo*5)+.6*np.abs(np.tanh(lo*5))      # small speakers cannot play the deepest notes: give them overtones to hear
+    m=m-.35*lo+.26*sg.sosfilt(sg.butter(2,[130,450],'band',fs=SR,output='sos'),h,axis=0); m*=LOUD.get(name,1)*.80/np.quantile(np.abs(m),.9995); m=np.tanh(m*1.1)*.92; wf.write(f'/home/claude/film/{name}.wav',SR,(m*32767).astype(np.int16))
     print(name,len(m)/SR,' '.join(f'{i}:{20*np.log10(np.sqrt((m[i*SR:(i+2)*SR]**2).mean())+1e-9):.0f}' for i in range(0,int(T)-1,2)))
 WISH='D5:1 G5:1 G5:.5 A5:.5 G5:.5 F#5:.5 E5:1 E5:1 E5:1 A5:1 A5:.5 B5:.5 A5:.5 G5:.5 F#5:1 D5:1 D5:1 B5:1 B5:.5 C6:.5 B5:.5 A5:.5 G5:1 E5:1 D5:.5 D5:.5 E5:1 A5:1 F#5:1 G5:2'
 WCH=[(1,'G',3),(4,'C',3),(7,'A',3),(10,'D',3),(13,'B',3),(16,'E',3),(19,'C',1.5),(20.5,'D',1.5),(22,'G',3)]
