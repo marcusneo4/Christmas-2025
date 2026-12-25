@@ -1,6 +1,6 @@
 /* The 3rd prize: four marbles race down a wooden track through the living room on Christmas Eve.
    Played live in 3D (see stage3d.js). The draw is already decided; the race only reveals it. */
-import { T, V, clamp, ss, seg, mix, hash, curve, path, shots, toy, own, letter, FONT, canvasTex, halos, reflections, moonlight, sprites, aim, rattle, scene } from './stage3d.js?v=2027m';
+import { T, V, clamp, ss, seg, mix, hash, curve, path, shots, toy, own, letter, FONT, canvasTex, halos, reflections, moonlight, sprites, aim, rattle, scene } from './stage3d.js?v=2027n';
 
 /* ---------- When things happen (seconds) ---------- */
 export const CUE = { names: [3.6, 5.0, 6.4, 7.8], red1: 9.5, red2: 10.1, go: 10.8, corner: 16.2, tree: 20.4, loop: 26.9, over: 28.4, xylo: 32.6, bend: 36.2, jump: 38.8, splash: 40.15, land: 40.4, sofa: 45.3, swat: 47.2, turn: 50.2, humps: 51.4, tube: 54.2, clear: 55.8, slow: 57.2, line: 64.0, board: 65.7, end: 73.0 };

@@ -403,7 +403,7 @@
   function camHome(dur = 1.2) { return tween(cams, { x: 0, y: 0, scale: 1, duration: reduce.matches ? 0 : S(dur), ease: 'power3.inOut' }); }
 
   function flashOnce(strength = 0.55) {
-    gsap.fromTo(flash, { opacity: strength }, { opacity: 0, duration: 0.5, ease: 'power2.out' });
+    gsap.fromTo(flash, { opacity: strength }, { opacity: 0, duration: 0.5, ease: 'power2.out', lazy: false });
   }
 
   let shakeRaf = null;
@@ -434,7 +434,7 @@
     if (sway) { sway.kill(); sway = null; }
     if (lift) { lift.kill(); lift = null; }
     gsap.killTweensOf([...cams, flash, closeup, blackout, ember, look, '.hang', '.bauble', '.ribbon']);
-    gsap.set(flash, { opacity: 0 });                   // Space right after a flash must not leave it hanging there
+    const still = () => { if (!gsap.isTweening(flash)) flash.style.opacity = 0; }; still(); setTimeout(still, 60); setTimeout(still, 400);     // Space right after a flash must not leave it hanging there
     gsap.set(cams, { x: 0, y: 0, scale: 1, transformOrigin: '0 0' });
     gsap.set(blackout, { opacity: 0 });
     gsap.set(ember, { opacity: 0 });
