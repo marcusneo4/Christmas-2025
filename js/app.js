@@ -278,8 +278,8 @@
   $('full-plus').addEventListener('click', () => { show.fullTop = Math.min(prizes.length || 1, show.fullTop + 1); renderShow(); validate(); });
   ['quick', 'batch3', 'batch5'].forEach((m) => $('rest-' + m).addEventListener('click', () => { show.rest = m; renderShow(); validate(); }));
   function renderMotion() { const r = XMAS.motion.reduce; $('motion-full').setAttribute('aria-checked', String(!r)); $('motion-reduced').setAttribute('aria-checked', String(r)); }
-  $('motion-full').addEventListener('click', () => { XMAS.store.setReduceMotion(false); renderMotion(); });
-  $('motion-reduced').addEventListener('click', () => { XMAS.store.setReduceMotion(true); renderMotion(); });
+  $('motion-full').addEventListener('click', () => { XMAS.store.setReduceMotion(false); renderMotion(); validate(); });
+  $('motion-reduced').addEventListener('click', () => { XMAS.store.setReduceMotion(true); renderMotion(); validate(); });
   renderMotion();
 
   /* ---- Setup: actions ---- */
@@ -299,7 +299,9 @@
       ok = `${usable.length} prizes · ${names.length} names · ${est.rounds} rounds · about ${est.minutes} min`;
     }
     live.disabled = Boolean(msg);
-    hint.textContent = msg || ok;
+    const calm = XMAS.motion.reduce && !msg;                        // say so: it switches the scenes off
+    hint.textContent = msg || (calm ? 'Motion is set to Reduced, so the scenes and Santa will not play. Choose Full above.' : ok);
+    hint.classList.toggle('warn', calm);
     hint.classList.toggle('ok', !msg);
     $('rehearse-mine').disabled = Boolean(msg);
     $('rehearse-test').disabled = !usable.length || usable.length > 150;
@@ -446,6 +448,7 @@
   /* A rehearsal that opens on the scene: only the prizes from that rank up are drawn. */
   document.querySelectorAll('[data-scene]').forEach((b) => b.addEventListener('click', () => {
     XMAS.audio.unlock();
+    if (XMAS.motion.reduce) { XMAS.store.setReduceMotion(false); renderMotion(); validate(); }   // asking for a scene means motion
     const prizes = usablePrizes().slice(0, Number(b.dataset.scene));
     if (prizes.length) XMAS.draw.start(names, prizes, { fullTop: 3, rest: 'quick' }, { rehearsal: true });
   }));

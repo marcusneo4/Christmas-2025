@@ -710,3 +710,4 @@ html.reduce-motion .night b { animation: none; }
 .c-winner { white-space: nowrap; font-weight: 900; line-height: 1; color: #ffd56b; -webkit-text-stroke: 18px #8f0d1c; paint-order: stroke fill; text-shadow: 0 0 60px rgba(255, 215, 120, 1), 0 0 140px rgba(255, 140, 80, .9); z-index: 9; }
 .go-row .rehearse.scenes { flex-basis: 100%; justify-content: flex-end; }
 .go-row { flex-wrap: wrap; }
+.go-hint.warn, .go-hint.ok.warn { color: #ffb05a; }
