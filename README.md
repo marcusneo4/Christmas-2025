@@ -63,6 +63,7 @@ js/store.js       saving to the browser + fair randomness
 js/audio.js       synthesized soundscape: heartbeat, bells, sleigh bells, power-downs
 js/fx.js          confetti, glass shards, chips and glitter
 js/glass.js       crack engine: impact, radial cracks, spider-web rings, shard cells
+js/stage3d.js     live 3D engine for the top-3 scenes (marble.js 3rd, rail.js 2nd, santa.js + rooms.js 1st; toys in models/, built by tools/toys.py; music by tools/music/)
 js/scene.js       painted fir tree, spiral garland, drifting bokeh, falling snow (canvas)
 js/prizes.js      prize names, prices and pictures (which picture goes with which name)
 prizes/           product pictures

@@ -446,7 +446,7 @@
   });
   $('rehearse-mine').addEventListener('click', () => { XMAS.audio.unlock(); XMAS.draw.start(names, usablePrizes(), show, { rehearsal: true }); });
   /* A big scene on its own, with four names picked at random. Esc closes it. */
-  const SCENE = { 3: ['globe', '3rd prize'], 2: ['train', '2nd prize'] };
+  const SCENE = { 3: ['marble', '3rd prize'], 2: ['train', '2nd prize'], 1: ['santa', '1st prize'] };
   let watching = false;
   async function watchScene(b) {
     if (watching) return true;
