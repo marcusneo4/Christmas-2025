@@ -11,6 +11,9 @@
   const wrap = $('tree-wrap');
   const camera = $('camera');
   const cams = [camera, $('camera-top')];
+  const treeLit = $('tree-lit'), night = $('night');
+  /* How dark the room is: the tree, the glow and the village outside all follow. */
+  const darken = (v) => { wrap.style.setProperty('--dark', v); night.style.setProperty('--dark', v); };
   const canvas = $('tree-canvas');
   const lc = $('lights-canvas');
   const lg = lc.getContext('2d');
@@ -33,7 +36,6 @@
   const CX = G.CX, CY = 540, HANG_Y = 640;
   const NAMES_AT = 70;   // names are shown whenever this many lights or fewer are on the tree
   const BAUBLE = ['#c8102e', '#0e9a62', '#1d5fd6', '#8b3fd9'];   // garnet, emerald, sapphire, amethyst (phones use the same)
-  let glassId = 0;
   const COLORS = ['#ff4d4d', '#ffae2b', '#3fd27f', '#4da3ff', '#ff73bd', '#ffe14d', '#b48cff'];
 
   let lights = new Map();   // name → light
@@ -237,6 +239,28 @@
     });
   }
 
+  /* The needles glow with the lights that are still on, so the tree really dims as names go out. */
+  let glow = 0, glowShown = -1, nightZoom = 1;
+  function glowTree(dt) {
+    let sum = 0;
+    order.forEach((L) => { sum += L.lifted ? 0 : L.eb || 0; });
+    const want = order.length ? Math.min(1, Math.pow(sum / order.length, 0.62)) * look.alpha : 0;
+    glow += (want - glow) * Math.min(1, dt * 7);
+    if (Math.abs(glow - glowShown) > 0.004) { glowShown = glow; treeLit.style.opacity = glow.toFixed(3); }
+  }
+
+  /* The star turns slowly; faster and brighter once a winner lights it. 90 frames make half a turn. */
+  const starCv = $('star3d'), starG = starCv.getContext('2d');
+  let starAt = 0, starDrawn = -1;
+  function drawStar(now, dt) {
+    if (!reduce.matches) starAt += dt * (star.classList.contains('lit') ? 30 : 11);
+    const f = Math.floor(starAt) % 90;
+    if (f === starDrawn || !XMAS.art.ready('star')) return;
+    starDrawn = f;
+    starG.clearRect(0, 0, 252, 252);
+    starG.drawImage(XMAS.art.img.star, (f % 10) * 252, Math.floor(f / 10) * 252, 252, 252, 0, 0, 252, 252);
+  }
+
   /* ---------- Render loop ---------- */
   let last = performance.now();
   function frame(now) {
@@ -249,6 +273,9 @@
     const cx = gsap.getProperty(camera, 'x') || 0;
     const cy = gsap.getProperty(camera, 'y') || 0;
     const cs = gsap.getProperty(camera, 'scaleX') || 1;
+    drawStar(now, dt);
+    glowTree(dt);
+    if (Math.abs(cs - nightZoom) > 0.002) { nightZoom = cs; night.children[0].style.transform = night.children[1].style.transform = `translate(${(cx * 0.03).toFixed(1)}px, ${(cy * 0.02).toFixed(1)}px) scale(${(1 + (cs - 1) * 0.1).toFixed(4)})`; }
     lg.setTransform(px, 0, 0, px, 0, 0);
     lg.clearRect(0, 0, G.W, G.H);
     if (look.alpha <= 0.01) return;
@@ -292,6 +319,10 @@
     });
 
     // pass 2: the bulbs themselves
+    const socket = lg.createLinearGradient(-4.6, 0, 4.6, 0);
+    [[0, '#4a340c'], [0.3, '#e2bd62'], [0.55, '#a67a24'], [1, '#3a2808']].forEach(([k, c]) => socket.addColorStop(k, c));
+    const shadeR = lg.createLinearGradient(-6, 0, 7, 0);
+    shadeR.addColorStop(0.45, 'rgba(0,0,0,0)'); shadeR.addColorStop(1, 'rgba(0,0,0,.38)');
     lg.globalCompositeOperation = 'source-over';
     order.forEach((L) => {
       if (L.lifted) return;
@@ -302,11 +333,10 @@
       lg.scale(sc, sc);
       lg.globalAlpha = look.alpha * (L.dead && !L.party ? 0.7 : 1);
       // socket
-      lg.fillStyle = '#163222';
-      lg.fillRect(-4.5, -2, 9, 9);
-      lg.fillStyle = '#2c5a3c';
-      lg.fillRect(-4.5, 1, 9, 1.2);
-      lg.fillRect(-4.5, 4, 9, 1.2);
+      lg.fillStyle = socket;
+      lg.beginPath(); lg.roundRect(-4.6, -2.5, 9.2, 10, 1.6); lg.fill();
+      lg.fillStyle = 'rgba(40,22,0,.45)';
+      for (let k = 0; k < 3; k++) lg.fillRect(-4.6, 0.2 + k * 2.3, 9.2, 0.7);
       // glass
       lg.beginPath();
       lg.moveTo(0, 6);
@@ -328,11 +358,15 @@
         lg.fillStyle = L.dead ? '#20242e' : `rgb(${Math.round(r * 0.3 + 18)},${Math.round(g * 0.3 + 18)},${Math.round(b * 0.3 + 22)})`;
       }
       lg.fill();
-      lg.strokeStyle = `rgba(255,255,255,${0.12 + e * 0.5})`;
+      // a curved shade on the right, so the bulb reads as round
+      lg.fillStyle = shadeR; lg.fill();
+      lg.strokeStyle = `rgba(255,255,255,${0.22 + e * 0.5})`;
       lg.lineWidth = 1.1;
       lg.beginPath();
       lg.moveTo(-3.6, 12); lg.quadraticCurveTo(-5, 18, -3, 24);
       lg.stroke();
+      lg.fillStyle = `rgba(255,255,255,${0.35 + e * 0.5})`;
+      lg.beginPath(); lg.ellipse(-2.6, 11.5, 1.1, 1.8, 0.3, 0, 6.3); lg.fill();
       lg.restore();
     });
 
@@ -407,7 +441,7 @@
     blackout.classList.remove('on');
     look.alpha = 1;
     wrap.className = 'tree-wrap';
-    wrap.style.setProperty('--dark', 0);
+    darken(0);
     wrap.style.translate = '';
     XMAS.scene.setDim(0);
     XMAS.scene.setSnow(1);
@@ -517,26 +551,8 @@
     return { name, hang, x, y, color, glassEl, bauble: hang.querySelector('.bauble'), glass: XMAS.glass.create(glassEl), gone: false };
   }
 
-  /* Blown glass, drawn in SVG: deep colour with light passing through it, a studio-window reflection,
-     a thin rim of light and tiny reflections of the tree lights. */
-  function glassSVG(c) {
-    const id = 'g' + ++glassId;
-    const lt = `color-mix(in srgb, ${c} 55%, #fff)`, dk = `color-mix(in srgb, ${c} 45%, #000)`, xdk = `color-mix(in srgb, ${c} 18%, #000)`;
-    return `<svg class="gl" viewBox="0 0 250 250" aria-hidden="true"><defs>
-      <radialGradient id="${id}b" cx="42%" cy="36%" r="70%"><stop offset="0" style="stop-color:${lt}"/><stop offset=".32" style="stop-color:${c}"/><stop offset=".72" style="stop-color:${dk}"/><stop offset="1" style="stop-color:${xdk}"/></radialGradient>
-      <radialGradient id="${id}t" cx="58%" cy="88%" r="48%"><stop offset="0" style="stop-color:${lt}" stop-opacity=".9"/><stop offset=".55" style="stop-color:${c}" stop-opacity=".35"/><stop offset="1" style="stop-color:${c}" stop-opacity="0"/></radialGradient>
-      <linearGradient id="${id}w" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".4" stop-color="#fff" stop-opacity=".05"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient>
-      <filter id="${id}s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
-      <circle cx="125" cy="125" r="124" fill="url(#${id}b)"/>
-      <circle cx="125" cy="125" r="124" fill="url(#${id}t)"/>
-      <path d="M58 92 C64 58 92 34 124 30 C108 42 96 58 90 80 C86 94 72 100 58 92Z" fill="url(#${id}w)" filter="url(#${id}s)"/>
-      <path d="M72 66 C80 52 94 43 108 40" stroke="#fff" stroke-opacity=".9" stroke-width="3" stroke-linecap="round" fill="none" filter="url(#${id}s)"/>
-      <path d="M196 170 C190 194 170 214 146 222" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" fill="none" filter="url(#${id}s)"/>
-      <circle cx="125" cy="125" r="122.5" fill="none" stroke="url(#${id}r)" stroke-width="2.5"/>
-      <g filter="url(#${id}s)"><circle cx="164" cy="74" r="3.2" fill="#ffd56b"/><circle cx="178" cy="88" r="2.4" fill="#ff8a7a"/><circle cx="70" cy="168" r="2.6" fill="#ffe6a8"/><circle cx="186" cy="150" r="2.2" fill="#9fd0ff"/></g>
-    </svg>`;
-  }
+  /* A glass bauble rendered in Blender; the name, cracks and light sit on top of it. */
+  const glassSVG = (c) => `<img class="gl" src="art/${XMAS.art.bauble(c)}.webp" alt="" draggable="false">`;
 
   function chipsFrom(b, n = 2) {
     if (b.gone) return;
@@ -590,7 +606,7 @@
     if (b.gone) return;
     b.gone = true;
     const r = b.glassEl.getBoundingClientRect();
-    XMAS.fx.shatterCells(b.glass.cells(), r, b.color, b.glass.impact, power, XMAS.glass.SIZE);
+    XMAS.fx.shatterCells(b.glass.cells(), r, b.color, b.glass.impact, power, XMAS.glass.SIZE, XMAS.art.bauble(b.color));
     gsap.set(b.bauble, { opacity: 0 });
     gsap.to(b.hang.querySelector('.ribbon'), { scaleY: 0, transformOrigin: '50% 0%', duration: 0.5, ease: 'power3.in' });
   }
@@ -618,7 +634,6 @@
 
   /* ---------- Shared acts ---------- */
   /* ---------- The unwrapping: how every prize is introduced ---------- */
-  const BOW = '<svg class="bow" viewBox="0 0 200 120"><path d="M100 66C70 4 6-2 4 34c-2 32 60 42 96 32zM100 66c30-62 94-68 96-32 2 32-60 42-96 32z" fill="#f4c552" stroke="#a86d12" stroke-width="3"/><path d="M100 62C78 30 40 18 26 30M100 62c22-32 60-44 74-32" fill="none" stroke="#a86d12" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/><path d="M92 74 66 118l16-5 8 7 16-44zM108 74l26 44-16-5-8 7-16-44z" fill="#dba63a"/><rect x="80" y="44" width="40" height="38" rx="12" fill="#ffdc7d" stroke="#a86d12" stroke-width="3"/></svg>';
   let pendingIntro = null;   // what still has to happen if the host presses Space before the unwrapping ends
   function settleIntro() { const f = pendingIntro; pendingIntro = null; if (f) f(); }
 
@@ -640,8 +655,9 @@
 
   async function unwrapOne(o, alive, open) {
     const p = o.prizes[0], grand = o.size === 'grand', quick = o.size === 'quick';
+    const skin = grand ? 'gold' : 'red';
     rv.className = 'reveal one' + (grand ? ' grand' : '');
-    rv.innerHTML = `<span class="rv-rank"></span><div class="rv-box"><i class="paper l"></i><i class="paper r"></i><i class="rib v"></i><i class="rib h"></i>${BOW}</div><b class="rv-name"></b><span class="rv-price"></span>`;
+    rv.innerHTML = `<span class="rv-rank"></span><div class="rv-box"><i class="gleam"></i><img class="gbody" src="art/box-${skin}-body.webp" alt=""><img class="glid" src="art/box-${skin}-lid.webp" alt=""></div><b class="rv-name"></b><span class="rv-price"></span>`;
     const q = (c) => rv.querySelector(c);
     const box = q('.rv-box'), name = q('.rv-name'), price = q('.rv-price'), rank = q('.rv-rank');
     const tile = XMAS.prize.tile(p);
@@ -652,7 +668,8 @@
     fitText(name, 1080, 104, 46);
     gsap.set([name, price], { opacity: 0 });
     gsap.set(rv, { opacity: 1 });
-    if (reduce.matches) { rv.querySelectorAll('.paper, .rib, .bow').forEach((e) => e.remove()); }
+    if (reduce.matches) rv.querySelectorAll('.gbody, .glid').forEach((e) => e.remove());
+    else gsap.set(tile, { opacity: 0 });
 
     // it drops in…
     A().announce();
@@ -681,12 +698,15 @@
       A().tear();
       flashOnce(grand ? 0.6 : 0.38);
       gsap.to(box, { scale: 1, rotation: 0, y: 0, duration: 0.3, overwrite: true });
-      gsap.to(q('.bow'), { y: -330, rotation: 40, scale: 1.25, opacity: 0, duration: 0.75, ease: 'power2.out' });
-      gsap.to(q('.rib.v'), { scaleY: 0, transformOrigin: '50% 0', duration: 0.28, ease: 'power2.in' });
-      gsap.to(q('.rib.h'), { scaleX: 0, duration: 0.24, ease: 'power2.in' });
-      gsap.to(q('.paper.l'), { x: -470, y: 90, rotation: -34, opacity: 0, duration: 0.8, ease: 'power2.out' });
-      gsap.to(q('.paper.r'), { x: 470, y: 60, rotation: 30, opacity: 0, duration: 0.8, ease: 'power2.out' });
-      gsap.fromTo(tile, { scale: 0.72 }, { scale: 1, duration: 0.85, ease: 'back.out(1.9)' });
+      const lid = q('.glid'), body = q('.gbody'), D = grand ? 1.15 : 0.95;
+      gsap.timeline()                                                      // the lid pops, hangs a moment, then tumbles away
+        .to(lid, { y: -150, rotation: -9, duration: D * 0.34, ease: 'power3.out' })
+        .to(lid, { x: 560, y: -430, rotation: 64, opacity: 0, duration: D * 0.7, ease: 'power2.in' });
+      gsap.fromTo(q('.gleam'), { opacity: 0, scaleY: 0.2 }, { opacity: 1, scaleY: 1, duration: 0.3, ease: 'power2.out' });
+      gsap.to(q('.gleam'), { opacity: 0, duration: 0.8, delay: 0.55 });
+      gsap.to(body, { y: 190, scale: 0.86, opacity: 0, duration: 0.6, delay: 0.42, ease: 'power2.in' });
+      gsap.set(tile, { opacity: 1 });
+      gsap.fromTo(tile, { scale: 0.18, y: 30, rotation: -14 }, { scale: 1, y: 0, rotation: 0, duration: D, delay: 0.1, ease: 'back.out(1.7)' });
       const r = box.getBoundingClientRect();
       XMAS.fx.burst(r.left + r.width / 2, r.top + r.height / 2, grand ? 170 : 80);
     }
@@ -730,20 +750,36 @@
     const row = rv.querySelector('.rv-row');
     o.prizes.forEach((p) => {
       const d = document.createElement('div');
-      d.append(XMAS.prize.tile(p));
+      const w = document.createElement('div');
+      w.className = 'rv-gift';
+      w.append(XMAS.prize.tile(p));
+      if (!reduce.matches) { const g = document.createElement('img'); g.className = 'gshut'; g.alt = ''; g.src = `art/gift-${row.children.length % 2 ? 'green' : 'red'}.webp`; w.append(g); }
+      d.append(w);
       const n = document.createElement('b'), c = document.createElement('span');
       n.textContent = p.title || p.name; c.textContent = p.price || '';
       d.append(n, c); row.append(d);
     });
-    gsap.set(row.children, { opacity: 0 });
     gsap.set(rv, { opacity: 1 });
     A().announce();
+    if (reduce.matches) gsap.set(row.children, { opacity: 0 });
+    else {
+      gsap.set(row.querySelectorAll('.ptile, b, span'), { opacity: 0 });
+      gsap.fromTo(row.querySelectorAll('.gshut'), { y: -760, rotation: -8 }, { y: 0, rotation: 0, duration: 0.62, stagger: 0.07, ease: 'bounce.out' });
+    }
     A().drumroll(0.9 / timeScale);
     await waitRaw(900);
     if (!alive()) return;
     open();
     for (let i = 0; i < row.children.length; i++) {
-      gsap.fromTo(row.children[i], { opacity: 0, y: 60, scale: 0.7 }, { opacity: 1, y: 0, scale: 1, duration: reduce.matches ? 0 : 0.65, ease: 'back.out(1.7)' });
+      const d = row.children[i];
+      if (reduce.matches) gsap.set(d, { opacity: 1 });
+      else {
+        gsap.to(d.querySelector('.gshut'), { scale: 1.35, opacity: 0, duration: 0.3, ease: 'power2.out' });
+        gsap.fromTo(d.querySelector('.ptile'), { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.65, ease: 'back.out(1.9)' });
+        gsap.fromTo(d.querySelectorAll('b, span'), { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.45, delay: 0.12, stagger: 0.06, ease: 'power3.out' });
+        const r = d.getBoundingClientRect();
+        XMAS.fx.glitter(r.left + r.width / 2, r.top + r.width / 2, 26);
+      }
       A().step(i * 2);
       await waitRaw(420);
       if (!alive()) return;
@@ -912,7 +948,7 @@
       // only the first two cuts re-spread the lights; after that every light stays where it is
       if (survivors.length <= NAMES_AT) spread(survivors.map((n) => lights.get(n)), 1.0, wave >= 2);
       const darkness = Math.min(0.85, 1 - survivors.length / total);
-      wrap.style.setProperty('--dark', darkness);
+      darken(darkness);
       XMAS.scene.setDim(darkness);
       wave++;
       bpm += 10;
@@ -1016,7 +1052,7 @@
     flashOnce(0.7);
     wrap.classList.remove('focus', 'running', 'hush');
     wrap.classList.add('celebrate');
-    wrap.style.setProperty('--dark', 0);
+    darken(0);
     XMAS.scene.setDim(0);
     setLook(1, 0.6);
     A().celebrate(grand);
@@ -1286,7 +1322,7 @@
     showLabels([], false);
     XMAS.scene.setDim(1);
     XMAS.scene.setSnow(0.35);
-    wrap.style.setProperty('--dark', 1);
+    darken(1);
     finalsEl.innerHTML = '';
     setStatus(null, '');
     await sleep(PACE.dark, PACE.dark * 0.85);
@@ -1319,7 +1355,7 @@
     order.forEach((o2) => { if (o2 !== L) { o2.tb = 0; o2.b = 0; } });
     gsap.to(ember, { opacity: 0, duration: 0.8 });
     gsap.to(blackout, { opacity: 0.55, duration: 1.6 });
-    wrap.style.setProperty('--dark', 0.85);
+    darken(0.85);
     await camTo(L.x, L.y + 10, 2.4, 1.8, 'power2.inOut');
     if (!alive()) return false;
     closeup.querySelector('span').textContent = o.prizeLabel || 'The 1st prize';

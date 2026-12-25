@@ -44,7 +44,7 @@
   const isHeading = (line) => /^\s*(prize|rank|no\.?)\s*\t/i.test(line);
 
   const isCash = (title) => /\bcash\b|ang\s*(bao|pow)/i.test(title || '');
-  function art(title) { if (isCash(title)) return 'cash'; const hit = ART.find(([re]) => re.test(title || '')); return 'prizes/' + (hit ? hit[1] : 'gift.svg'); }
+  function art(title) { if (isCash(title)) return 'cash'; const hit = ART.find(([re]) => re.test(title || '')); return (hit ? 'prizes/' + hit[1] : 'art/gift-green.webp'); }
   function own(title) {
     try { return (XMAS.store.getPrizePhotos() || {})[String(title || '').trim().toLowerCase()] || null; } catch (e) { return null; }
   }
@@ -63,5 +63,5 @@
   }
 
   XMAS.prize = { isCash, parse, join, money, fmt, art, own, img, tile, isHeading };
-  ART.map((a) => a[1]).concat('gift.svg', [100, 50, 10, 5, 2].map((n) => `note-${n}.jpg`)).forEach((f) => { const i = new Image(); i.src = 'prizes/' + f; });   // ready before the first reveal
+  ART.map((a) => a[1]).concat([100, 50, 10, 5, 2].map((n) => `note-${n}.jpg`)).forEach((f) => { const i = new Image(); i.src = 'prizes/' + f; });   // ready before the first reveal
 })();
